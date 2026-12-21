@@ -1,0 +1,18 @@
+.btn-outline-scout {
+  background: #fff;
+  border-color: #dfe4d2;
+  color: var(--scout-green);
+}
+
+.btn-outline-scout:hover {
+  background: var(--scout-green-soft);
+  color: var(--scout-green-deep);
+}
+
+.pager-current {
+  background: var(--scout-green-soft) !important;
+  border-color: transparent !important;
+  color: var(--scout-green) !important;
+  font-weight: 600 !important;
+  opacity: 1 !important;
+}

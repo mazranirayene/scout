@@ -1,0 +1,38 @@
+<div class="ar-overlay" role="presentation" (click)="close()">
+  <div class="ar-modal ar-modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="rpt-delete-title" (click)="$event.stopPropagation()">
+    <div class="ar-modal-head">
+      <div>
+        <h2 id="rpt-delete-title" class="ar-modal-title">Delete entry?</h2>
+        <p class="ar-modal-sub">This action cannot be undone.</p>
+      </div>
+      <button type="button" class="ar-modal-close" (click)="close()" aria-label="Close">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+    <div class="ar-modal-body">
+      <p class="ar-confirm-text">
+        The {{ categoryLabel(report()) }} <strong>{{ report().title }}</strong>
+        ({{ report().year }}) will be permanently deleted
+        @if (troopId()) {
+          from the reports of this troop.
+        } @else {
+          from the archive.
+        }
+      </p>
+      @if (error()) {
+        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ error() }}
+        </div>
+      }
+      <div class="ar-modal-foot">
+        <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="saving()" (click)="close()">Cancel</button>
+        <button type="button" id="rpt-delete-confirm" class="btn btn-danger fw-semibold px-4" [disabled]="saving()" (click)="confirm()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          Delete
+        </button>
+      </div>
+    </div>
+  </div>
+</div>

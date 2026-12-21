@@ -1,0 +1,113 @@
+<section class="auth-section">
+  <div class="container">
+    <div class="auth-card row g-0">
+      <div class="col-lg-5 auth-aside d-none d-lg-flex flex-column justify-content-between">
+        <div class="aside-glow"></div>
+        <div class="position-relative">
+          <img src="images/scout-logo.jpg" alt="Djerba Ajim - Tunisian Scout Association logo" class="aside-emblem" />
+          <span class="aside-kicker">Member area</span>
+          <h2 class="aside-title">Welcome back,<br />Scout!</h2>
+          <p class="aside-text">
+            Sign in to manage your profile and live the Scout adventure with your group.
+          </p>
+        </div>
+        <ul class="aside-list list-unstyled position-relative mb-0">
+          <li><i class="bi bi-shield-check"></i> A caring community</li>
+          <li><i class="bi bi-compass"></i> Adventures all year long</li>
+          <li><i class="bi bi-people"></i> Grow with your team</li>
+        </ul>
+      </div>
+
+      <div class="col-lg-7 auth-body">
+        <div class="auth-form-wrap">
+          <span class="form-badge"><i class="bi bi-person-circle me-1"></i> Sign in</span>
+          <h1 class="form-title">Login to your account</h1>
+          <p class="form-subtitle">Enter your email and password to continue.</p>
+
+          @if (registered()) {
+            <div class="alert alert-success d-flex align-items-center" role="alert">
+              <i class="bi bi-check-circle-fill me-2"></i>
+              <span>Account created successfully. Your activation request has been sent to the administration. You will be able to access the platform once your account is activated.</span>
+            </div>
+          }
+
+          @if (errorMessage()) {
+            <div class="alert alert-danger d-flex align-items-center" role="alert">
+              <i class="bi bi-exclamation-triangle-fill me-2"></i>
+              <span>{{ errorMessage() }}</span>
+            </div>
+          }
+
+          <form [formGroup]="loginForm" (ngSubmit)="onSubmit()" novalidate>
+            <div class="mb-3">
+              <label for="login-email" class="form-label">Email address</label>
+              <div class="input-icon">
+                <i class="bi bi-envelope"></i>
+                <input
+                  id="login-email"
+                  type="email"
+                  class="form-control"
+                  [class.is-invalid]="loginForm.controls.email.touched && loginForm.controls.email.invalid"
+                  formControlName="email"
+                  placeholder="you@example.com"
+                  autocomplete="email"
+                />
+              </div>
+              @if (loginForm.controls.email.touched && loginForm.controls.email.invalid) {
+                <div class="invalid-feedback d-block">
+                  @if (loginForm.controls.email.hasError('required')) {
+                    Email is required.
+                  } @else {
+                    Please enter a valid email address.
+                  }
+                </div>
+              }
+            </div>
+
+            <div class="mb-4">
+              <label for="login-password" class="form-label">Password</label>
+              <div class="input-icon">
+                <i class="bi bi-lock"></i>
+                <input
+                  id="login-password"
+                  [type]="showPassword() ? 'text' : 'password'"
+                  class="form-control has-toggle"
+                  [class.is-invalid]="loginForm.controls.password.touched && loginForm.controls.password.invalid"
+                  formControlName="password"
+                  placeholder="Enter your password"
+                  autocomplete="current-password"
+                />
+                <button
+                  type="button"
+                  class="toggle-password"
+                  (click)="togglePassword()"
+                  [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'"
+                  [attr.aria-pressed]="showPassword()"
+                >
+                  <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+                </button>
+              </div>
+              @if (loginForm.controls.password.touched && loginForm.controls.password.invalid) {
+                <div class="invalid-feedback d-block">Password is required.</div>
+              }
+            </div>
+
+            <button type="submit" class="btn btn-scout-orange w-100 py-2 submit-btn" [disabled]="loading()">
+              @if (loading()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                Signing in...
+              } @else {
+                <i class="bi bi-box-arrow-in-right me-2"></i>Sign in
+              }
+            </button>
+          </form>
+
+          <p class="text-center mt-4 mb-0 auth-switch">
+            Don't have an account?
+            <a routerLink="/register" class="fw-semibold text-scout-orange">Join the association</a>
+          </p>
+        </div>
+      </div>
+    </div>
+  </div>
+</section>

@@ -1,0 +1,24 @@
+<nav class="trp-tabs" aria-label="Troop sections">
+  @if (showOverview()) {
+    <a
+      class="trp-tab"
+      data-tab="overview"
+      [class.active]="active() === 'overview'"
+      [attr.aria-current]="active() === 'overview' ? 'page' : null"
+      [routerLink]="['/troops', troopId()]"
+    >
+      <i class="bi bi-diagram-3-fill"></i>
+      <span>Leaders &amp; structure</span>
+    </a>
+  }
+  <a
+    class="trp-tab"
+    data-tab="reports"
+    [class.active]="active() === 'reports'"
+    [attr.aria-current]="active() === 'reports' ? 'page' : null"
+    [routerLink]="['/troops', troopId(), 'reports']"
+  >
+    <i class="bi bi-journal-text"></i>
+    <span>Troop reports</span>
+  </a>
+</nav>

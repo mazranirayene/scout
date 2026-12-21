@@ -1,0 +1,307 @@
+<section class="admin-section">
+  <div class="container">
+    <div class="admin-head">
+      <div>
+        <span class="admin-kicker"><i class="bi bi-box-seam-fill"></i> Equipment</span>
+        <h1 class="admin-title">Equipment management</h1>
+        <p class="admin-sub">
+          Overview of the association's equipment. Click on an equipment name to see and manage all
+          its items: photo, status and the member currently using it.
+        </p>
+      </div>
+      <button
+        type="button"
+        class="btn btn-scout-orange d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+        (click)="openAddType()"
+      >
+        <i class="bi bi-plus-lg"></i> Add equipment type
+      </button>
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash" role="status">
+        <i class="bi bi-check-circle-fill"></i>
+        <span class="flex-grow-1">{{ successMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+      </div>
+    }
+
+    <div class="stat-grid">
+      <div class="stat-card">
+        <span class="stat-ico"><i class="bi bi-box-seam"></i></span>
+        <div>
+          <div class="stat-num">{{ totals().total }}</div>
+          <div class="stat-lbl">Total items</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-ico"><i class="bi bi-check-circle"></i></span>
+        <div>
+          <div class="stat-num">{{ totals().available }}</div>
+          <div class="stat-lbl">Available</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-ico blue"><i class="bi bi-person-badge"></i></span>
+        <div>
+          <div class="stat-num">{{ totals().inUse }}</div>
+          <div class="stat-lbl">In use</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-ico orange"><i class="bi bi-tools"></i></span>
+        <div>
+          <div class="stat-num">{{ totals().maintenance }}</div>
+          <div class="stat-lbl">In maintenance</div>
+        </div>
+      </div>
+      <div class="stat-card">
+        <span class="stat-ico red"><i class="bi bi-x-octagon"></i></span>
+        <div>
+          <div class="stat-num">{{ totals().broken }}</div>
+          <div class="stat-lbl">Broken</div>
+        </div>
+      </div>
+    </div>
+
+    @if (errorMessage()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="errorMessage.set('')"></button>
+        <button type="button" class="btn btn-sm btn-outline-scout-green fw-semibold" (click)="load()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Retry
+        </button>
+      </div>
+    }
+
+    <div class="panel">
+      <div class="d-flex justify-content-between align-items-center flex-wrap gap-2 mb-3">
+        <h2 class="panel-title mb-0"><i class="bi bi-list-ul me-2"></i>Equipment list</h2>
+        @if (loading()) {
+          <span class="result-count d-inline-flex align-items-center gap-1">
+            <span class="spinner-border spinner-border-sm text-scout-green" aria-hidden="true"></span>
+            Loading...
+          </span>
+        }
+      </div>
+
+      <div class="table-responsive">
+        <table class="table table-users eq-list-table align-middle">
+          <thead>
+            <tr>
+              <th scope="col">Equipment</th>
+              <th scope="col" class="text-center">Total</th>
+              <th scope="col" class="text-center">Broken</th>
+              <th scope="col" class="text-center">In maintenance</th>
+              <th scope="col" class="text-center">In use</th>
+              <th scope="col" class="text-center">Available</th>
+              <th scope="col" class="text-end">Actions</th>
+            </tr>
+          </thead>
+          <tbody>
+            @for (type of types(); track type.id) {
+              <tr>
+                <td>
+                  <a
+                    class="equipment-link"
+                    [routerLink]="['/equipment', type.id]"
+                    [title]="'View and manage ' + type.name"
+                  >
+                    <span class="equipment-ico"><i class="bi bi-box-seam"></i></span>
+                    <span>{{ type.name }}</span>
+                    <i class="bi bi-chevron-right equipment-go"></i>
+                  </a>
+                </td>
+                <td class="text-center">
+                  <span class="count-chip chip-total">{{ type.total }}</span>
+                </td>
+                <td class="text-center">
+                  <span class="count-chip chip-broken">{{ type.broken }}</span>
+                </td>
+                <td class="text-center">
+                  <span class="count-chip chip-maintenance">{{ type.maintenance }}</span>
+                </td>
+                <td class="text-center">
+                  <span class="count-chip chip-inuse">{{ type.inUse }}</span>
+                </td>
+                <td class="text-center">
+                  <span class="count-chip chip-available">{{ type.available }}</span>
+                </td>
+                <td class="text-end">
+                  <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                    <button
+                      type="button"
+                      class="btn-action btn-edit"
+                      [title]="'Edit ' + type.name"
+                      (click)="openEditType(type)"
+                    >
+                      <i class="bi bi-pencil-square"></i> Edit
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action btn-delete"
+                      [title]="'Delete ' + type.name"
+                      (click)="openDeleteType(type)"
+                    >
+                      <i class="bi bi-trash3"></i> Delete
+                    </button>
+                  </div>
+                </td>
+              </tr>
+            } @empty {
+              <tr>
+                <td colspan="7">
+                  <div class="empty-state">
+                    <i class="bi bi-box-seam"></i>
+                    @if (loading()) {
+                      <strong>Loading equipment...</strong>
+                    } @else {
+                      <strong>No equipment found</strong>
+                      <div class="small">Equipment types will appear here once they are created.</div>
+                    }
+                  </div>
+                </td>
+              </tr>
+            }
+          </tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+</section>
+
+@if (typeFormOpen()) {
+  <div class="eq-overlay" role="presentation" (click)="closeTypeForm()">
+    <div
+      class="eq-modal panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="eq-type-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="stat-ico"><i class="bi bi-box-seam"></i></span>
+        <div>
+          <h2 id="eq-type-form-title" class="modal-heading">
+            {{ editingType() ? 'Edit equipment type' : 'Add equipment type' }}
+          </h2>
+          <p class="modal-text mb-0">
+            @if (editingType()) {
+              Rename this equipment type. All its items stay attached to it.
+            } @else {
+              Create a new equipment category. You will then be able to add items to it.
+            }
+          </p>
+        </div>
+      </div>
+
+      @if (typeFormError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ typeFormError() }}</span>
+        </div>
+      }
+
+      <form (submit)="onTypeFormSubmit($event)" novalidate>
+        <div class="mb-3">
+          <label for="eq-type-name" class="form-label">Name <span class="text-scout-orange">*</span></label>
+          <input
+            id="eq-type-name"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="!!typeErrors()['name']"
+            maxlength="80"
+            placeholder="e.g. Cooking kit"
+            [value]="typeName()"
+            (input)="onTypeNameInput($event)"
+          />
+          @if (typeErrors()['name']) {
+            <div class="invalid-feedback d-block">{{ typeErrors()['name'] }}</div>
+          }
+        </div>
+
+        <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+          <button
+            type="button"
+            class="btn btn-outline-scout-green px-3 fw-semibold"
+            [disabled]="savingType()"
+            (click)="closeTypeForm()"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-scout-orange px-3 fw-semibold" [disabled]="savingType()">
+            @if (savingType()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            } @else {
+              <i class="bi bi-check2-circle me-1"></i>
+            }
+            {{ editingType() ? 'Save changes' : 'Add equipment type' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (deletingType(); as target) {
+  <div class="eq-overlay" role="presentation" (click)="closeDeleteType()">
+    <div
+      class="eq-modal eq-modal-sm panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="eq-type-delete-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="stat-ico red"><i class="bi bi-trash3"></i></span>
+        <div>
+          <h2 id="eq-type-delete-title" class="modal-heading">Delete equipment type</h2>
+          <p class="modal-text mb-0">
+            You are about to delete <strong>{{ target.name }}</strong>. This action cannot be undone.
+          </p>
+        </div>
+      </div>
+
+      @if (target.total > 0) {
+        <div class="alert alert-warning d-flex align-items-start gap-2 small mb-3" role="alert">
+          <i class="bi bi-exclamation-triangle-fill mt-1"></i>
+          <span>
+            This type still contains <strong>{{ target.total }}</strong> item{{ target.total === 1 ? '' : 's' }}.
+            Delete its items first before removing the type.
+          </span>
+        </div>
+      }
+      @if (deleteError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ deleteError() }}</span>
+        </div>
+      }
+
+      <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+        <button
+          type="button"
+          class="btn btn-outline-scout-green px-3 fw-semibold"
+          [disabled]="deleting()"
+          (click)="closeDeleteType()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          class="btn btn-scout-danger px-3"
+          [disabled]="deleting() || target.total > 0"
+          (click)="confirmDeleteType()"
+        >
+          @if (deleting()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-trash3 me-1"></i>
+          }
+          Delete type
+        </button>
+      </div>
+    </div>
+  </div>
+}

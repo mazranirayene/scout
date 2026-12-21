@@ -1,0 +1,180 @@
+<div class="ar-overlay" role="presentation" (click)="close()">
+  <div class="ar-modal" role="dialog" aria-modal="true" aria-labelledby="rpt-form-title" (click)="$event.stopPropagation()">
+    <div class="ar-modal-head">
+      <div>
+        <h2 id="rpt-form-title" class="ar-modal-title">
+          @if (troopId()) {
+            {{ isEdit() ? 'Edit report' : 'New troop report' }}
+          } @else {
+            {{ isEdit() ? 'Edit entry' : 'New entry' }}
+          }
+        </h2>
+        <p class="ar-modal-sub">
+          @if (troopId()) {
+            @if (isEdit()) {
+              Update the information of this report of the troop.
+            } @else {
+              Add a report to this troop. It will appear right away in the troop report list.
+            }
+          } @else {
+            @if (isEdit()) {
+              Update the information of this entry in the association archive.
+            } @else {
+              Add a report, a decision, a rule or an objective to the association archive.
+            }
+          }
+        </p>
+      </div>
+      <button type="button" class="ar-modal-close" (click)="close()" aria-label="Close">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    <form class="ar-modal-body" (submit)="$event.preventDefault(); save()" novalidate>
+      <div class="row g-3 mb-3">
+        <div class="col-sm-7">
+          <label class="form-label fw-semibold" for="rpt-category">Category <span class="req">*</span></label>
+          <select
+            id="rpt-category"
+            class="form-select"
+            [class.is-invalid]="errors()['category']"
+            [value]="category()"
+            (change)="category.set($any($event.target).value); clearError('category')"
+          >
+            @for (cat of categories; track cat.value) {
+              <option [value]="cat.value">{{ cat.label }}</option>
+            }
+          </select>
+          @if (errors()['category']) {
+            <div class="invalid-feedback d-block">{{ errors()['category'] }}</div>
+          }
+          <p class="form-hint mt-1">
+            <i class="bi {{ categoryMeta().icon }} me-1"></i>{{ categoryMeta().hint }}
+          </p>
+        </div>
+        <div class="col-sm-5">
+          <label class="form-label fw-semibold" for="rpt-year">Year <span class="req">*</span></label>
+          <div class="input-group">
+            <span class="input-group-text"><i class="bi bi-calendar3"></i></span>
+            <input
+              id="rpt-year"
+              type="number"
+              class="form-control"
+              [class.is-invalid]="errors()['year']"
+              step="1"
+              [min]="minYear"
+              [max]="maxYear"
+              placeholder="2026"
+              [value]="year()"
+              (input)="year.set($any($event.target).value); clearError('year')"
+            />
+          </div>
+          @if (errors()['year']) {
+            <div class="invalid-feedback d-block">{{ errors()['year'] }}</div>
+          }
+          <p class="form-hint mt-1">The year the entry concerns.</p>
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label class="form-label fw-semibold" for="rpt-title">Title <span class="req">*</span></label>
+        <input
+          id="rpt-title"
+          type="text"
+          class="form-control"
+          [class.is-invalid]="errors()['title']"
+          maxlength="150"
+          placeholder="e.g. Summer camp 2026 report, Annual activity report 2025…"
+          [value]="title()"
+          (input)="title.set($any($event.target).value); clearError('title')"
+        />
+        @if (errors()['title']) {
+          <div class="invalid-feedback d-block">{{ errors()['title'] }}</div>
+        }
+      </div>
+
+      <div class="mb-3">
+        <div class="d-flex justify-content-between align-items-center">
+          <label class="form-label fw-semibold mb-0" for="rpt-summary">Short summary <span class="req">*</span></label>
+          <span class="ar-counter">{{ summary().length }}/300</span>
+        </div>
+        <textarea
+          id="rpt-summary"
+          class="form-control mt-1"
+          [class.is-invalid]="errors()['summary']"
+          rows="2"
+          maxlength="300"
+          placeholder="One or two sentences shown on the entry card and at the top of the document."
+          [value]="summary()"
+          (input)="summary.set($any($event.target).value); clearError('summary')"
+        ></textarea>
+        @if (errors()['summary']) {
+          <div class="invalid-feedback d-block">{{ errors()['summary'] }}</div>
+        }
+      </div>
+
+      <div class="mb-3">
+        <span class="form-label fw-semibold d-block">Status</span>
+        <div class="ar-status-switch" role="group" aria-label="Status">
+          <button
+            type="button"
+            id="rpt-status-draft"
+            class="ar-status-btn draft"
+            [class.active]="status() === 'draft'"
+            [attr.aria-pressed]="status() === 'draft'"
+            (click)="status.set('draft')"
+          >
+            <i class="bi bi-pencil-square me-1"></i> Draft
+          </button>
+          <button
+            type="button"
+            id="rpt-status-published"
+            class="ar-status-btn published"
+            [class.active]="status() === 'published'"
+            [attr.aria-pressed]="status() === 'published'"
+            (click)="status.set('published')"
+          >
+            <i class="bi bi-patch-check me-1"></i> Published
+          </button>
+        </div>
+        <p class="form-hint mt-1">Drafts are work in progress; published entries are the official records.</p>
+      </div>
+
+      <div class="mb-1">
+        <div class="d-flex justify-content-between align-items-center">
+          <label class="form-label fw-semibold mb-0" for="rpt-content">Content <span class="req">*</span></label>
+          <span class="ar-counter">{{ content().length }}/20000</span>
+        </div>
+        <textarea
+          id="rpt-content"
+          class="form-control mt-1"
+          [class.is-invalid]="errors()['content']"
+          rows="8"
+          maxlength="20000"
+          placeholder="Write the full text of the report, decision, rule or objective. Empty lines separate paragraphs."
+          [value]="content()"
+          (input)="content.set($any($event.target).value); clearError('content')"
+        ></textarea>
+        @if (errors()['content']) {
+          <div class="invalid-feedback d-block">{{ errors()['content'] }}</div>
+        }
+      </div>
+
+      @if (formError()) {
+        <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+          <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ formError() }}
+        </div>
+      }
+
+      <div class="ar-modal-foot">
+        <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="saving()" (click)="close()">Cancel</button>
+        <button type="submit" id="rpt-save" class="btn btn-scout-orange fw-semibold px-4" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+          }
+          {{ isEdit() ? 'Save changes' : troopId() ? 'Add report' : 'Create entry' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

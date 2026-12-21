@@ -1,0 +1,215 @@
+<section class="admin-section">
+  <div class="container">
+    <a routerLink="/admin/users" class="back-link">
+      <i class="bi bi-arrow-left"></i> Back to users
+    </a>
+
+    @if (loading()) {
+      <div class="panel text-center py-5">
+        <span class="spinner-border text-scout-green" aria-hidden="true"></span>
+        <p class="mt-3 mb-0 text-scout-muted">Loading user...</p>
+      </div>
+    } @else if (!user()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() || 'User not found.' }}</span>
+      </div>
+    } @else {
+      @let u = user()!;
+
+      @if (successMessage()) {
+        <div class="alert alert-success alert-flash" role="status">
+          <i class="bi bi-check-circle-fill"></i>
+          <span class="flex-grow-1">{{ successMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+        </div>
+      }
+      @if (errorMessage()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ errorMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="errorMessage.set('')"></button>
+        </div>
+      }
+
+      <div class="panel profile-head mb-3">
+        <div class="d-flex flex-wrap align-items-center gap-3 gap-md-4">
+          <img [src]="auth.photoUrl(u.photo)" [alt]="u.firstName + ' ' + u.lastName" class="profile-avatar" />
+          <div class="flex-grow-1 min-w-0">
+            <div class="d-flex flex-wrap align-items-center gap-2 mb-1">
+              <h1 class="profile-name mb-0">{{ u.firstName }} {{ u.lastName }}</h1>
+              <span [class]="'badge-status status-' + u.status">
+                <i class="bi bi-circle-fill"></i>{{ statusLabels[u.status] }}
+              </span>
+            </div>
+            <p class="profile-email mb-1"><i class="bi bi-envelope me-1"></i>{{ u.email }}</p>
+            <p class="profile-meta mb-0">
+              <span><i class="bi bi-shield-check me-1"></i>{{ auth.rolesLabel(u.roles) }}</span>
+              <span class="dot-sep">•</span>
+              <span><i class="bi bi-calendar3 me-1"></i>Joined {{ u.createdAt | date: 'dd MMM yyyy' }}</span>
+            </p>
+          </div>
+          @if (!isSelf() && u.status !== 'pending') {
+            <button
+              type="button"
+              class="btn"
+              [class.btn-scout-orange]="u.status === 'active'"
+              [class.btn-scout-green]="u.status !== 'active'"
+              [disabled]="saving()"
+              (click)="toggleStatus()"
+            >
+              @if (saving()) {
+                <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              } @else if (u.status === 'active') {
+                <i class="bi bi-slash-circle me-1"></i>
+              } @else {
+                <i class="bi bi-check-circle me-1"></i>
+              }
+              {{ u.status === 'active' ? 'Deactivate account' : 'Activate account' }}
+            </button>
+          }
+        </div>
+      </div>
+
+      @if (u.status === 'pending') {
+        <div class="notice-box notice-pending mb-3">
+          <i class="bi bi-hourglass-split"></i>
+          <div class="flex-grow-1">
+            <strong>This account is awaiting activation.</strong>
+            <span>Review the information and decide whether to accept or refuse this request.</span>
+          </div>
+          <a routerLink="/admin/users/requests" class="btn btn-scout-orange btn-sm px-3 fw-semibold">
+            <i class="bi bi-person-check me-1"></i>Review request
+          </a>
+        </div>
+      }
+      @if (u.status === 'rejected') {
+        <div class="notice-box notice-rejected mb-3">
+          <i class="bi bi-x-octagon-fill"></i>
+          <div>
+            <strong>Account request refused</strong>
+            <span class="d-block"><b>Reason sent to the user:</b> {{ u.rejectionReason || '—' }}</span>
+          </div>
+        </div>
+      }
+
+      <div class="row g-3">
+        <div class="col-lg-7">
+          <div class="panel h-100">
+            <h2 class="panel-title"><i class="bi bi-person-vcard me-2"></i>Personal information</h2>
+            <dl class="info-grid mb-0">
+              <div class="info-row">
+                <dt>First name</dt>
+                <dd>{{ u.firstName }}</dd>
+              </div>
+              <div class="info-row">
+                <dt>Last name</dt>
+                <dd>{{ u.lastName }}</dd>
+              </div>
+              <div class="info-row">
+                <dt>Date of birth</dt>
+                <dd>{{ u.dateOfBirth ? (u.dateOfBirth | date: 'dd MMM yyyy') : '—' }}</dd>
+              </div>
+              <div class="info-row">
+                <dt>Gender</dt>
+                <dd>{{ u.gender || '—' }}</dd>
+              </div>
+              <div class="info-row">
+                <dt>Email address</dt>
+                <dd class="text-break">{{ u.email }}</dd>
+              </div>
+              <div class="info-row">
+                <dt>Phone number</dt>
+                <dd>{{ u.phone || '—' }}</dd>
+              </div>
+              <div class="info-row">
+                <dt>Parent phone</dt>
+                <dd>{{ u.parentPhone || '—' }}</dd>
+              </div>
+              <div class="info-row info-row-full">
+                <dt>Health notes &amp; important remarks</dt>
+                <dd [class.text-scout-muted]="!u.healthNotes">{{ u.healthNotes || 'No health notes or remarks.' }}</dd>
+              </div>
+            </dl>
+          </div>
+        </div>
+
+        <div class="col-lg-5">
+          <div class="d-flex flex-column gap-3">
+            <div class="panel">
+              <h2 class="panel-title"><i class="bi bi-shield-lock me-2"></i>Roles &amp; permissions</h2>
+              <p class="role-picker-note">
+                An account can hold several roles. Select all the roles that apply to this member.
+              </p>
+              <div class="role-picker" role="group" aria-label="User roles">
+                @for (option of roleOptions; track option.value) {
+                  <label
+                    class="role-option"
+                    [class.checked]="isRoleChecked(option.value)"
+                    [class.disabled]="isSelf() || saving()"
+                  >
+                    <input
+                      type="checkbox"
+                      [checked]="isRoleChecked(option.value)"
+                      [disabled]="isSelf() || saving()"
+                      [value]="option.value"
+                      (change)="toggleRole(option.value, $event)"
+                    />
+                    <span class="role-option-label">{{ option.label }}</span>
+                  </label>
+                }
+              </div>
+              @if (isSelf()) {
+                <p class="role-picker-note">You cannot change the roles of your own account.</p>
+              } @else if (selectedRoles().length === 0) {
+                <p class="role-picker-note error">
+                  <i class="bi bi-exclamation-circle me-1"></i>Select at least one role.
+                </p>
+              } @else {
+                <p class="role-picker-note">
+                  {{ selectedRoles().length }} role{{ selectedRoles().length === 1 ? '' : 's' }} selected.
+                </p>
+              }
+              <button
+                type="button"
+                class="btn btn-scout-green w-100 fw-semibold"
+                [disabled]="isSelf() || saving() || !rolesChanged()"
+                (click)="saveRoles()"
+              >
+                <i class="bi bi-check2 me-1"></i>Save roles
+              </button>
+            </div>
+
+            <div class="panel">
+              <h2 class="panel-title"><i class="bi bi-folder2-open me-2"></i>Documents &amp; account</h2>
+              <div class="d-flex flex-column gap-2 small">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="text-scout-muted">Account status</span>
+                  <span [class]="'badge-status status-' + u.status">
+                    <i class="bi bi-circle-fill"></i>{{ statusLabels[u.status] }}
+                  </span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="text-scout-muted">Registration date</span>
+                  <span class="fw-semibold">{{ u.createdAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="text-scout-muted">Last update</span>
+                  <span class="fw-semibold">{{ u.updatedAt ? (u.updatedAt | date: 'dd MMM yyyy, HH:mm') : '—' }}</span>
+                </div>
+                <hr class="my-2" />
+                @if (u.birthCertificate) {
+                  <a [href]="auth.fileUrl(u.birthCertificate)" target="_blank" rel="noopener" class="btn btn-outline-scout-green w-100 fw-semibold">
+                    <i class="bi bi-file-earmark-pdf me-2"></i>Open birth certificate (PDF)
+                  </a>
+                } @else {
+                  <span class="text-scout-muted">No birth certificate uploaded.</span>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</section>

@@ -1,0 +1,350 @@
+<section class="songs-page">
+  <div class="container">
+    <div class="songs-banner">
+      <span class="banner-ring" aria-hidden="true"></span>
+      <i class="bi bi-music-note-beamed banner-note n1" aria-hidden="true"></i>
+      <i class="bi bi-music-note banner-note n2" aria-hidden="true"></i>
+      <i class="bi bi-music-note-list banner-note n3" aria-hidden="true"></i>
+
+      <div class="banner-copy">
+        <span class="banner-kicker"><i class="bi bi-journal-music"></i> Association songbook</span>
+        <h1 class="banner-title">Songs<span>.</span></h1>
+        <p class="banner-sub">
+          All songs of the association in one place. Open a song to read its full lyrics and listen
+          to its audio if available.
+        </p>
+        <div class="banner-chips">
+          <span class="banner-chip">
+            <i class="bi bi-music-note"></i>
+            <b>{{ songs().length }}</b> song{{ songs().length === 1 ? '' : 's' }}
+          </span>
+          <span class="banner-chip">
+            <i class="bi bi-soundwave"></i>
+            <b>{{ audioCount() }}</b> with audio
+          </span>
+        </div>
+      </div>
+
+      @if (auth.canManageSongs()) {
+        <button type="button" class="btn songs-add-btn" (click)="openAdd()">
+          <i class="bi bi-plus-lg"></i> Add song
+        </button>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash" role="status">
+        <i class="bi bi-check-circle-fill"></i>
+        <span class="flex-grow-1">{{ successMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+      </div>
+    }
+    @if (errorMessage()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() }}</span>
+        <button type="button" class="btn btn-sm btn-outline-scout-green fw-semibold" (click)="load()">
+          <i class="bi bi-arrow-clockwise me-1"></i>Retry
+        </button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="songs-loading">
+        <span class="result-count d-inline-flex align-items-center gap-2">
+          <span class="spinner-border spinner-border-sm text-scout-green" aria-hidden="true"></span>
+          Loading songs...
+        </span>
+      </div>
+    } @else if (songs().length === 0) {
+      <div class="songs-empty">
+        <div class="empty-disc"><i class="bi bi-music-note-beamed"></i></div>
+        <div class="empty-state">
+          <strong>No songs yet</strong>
+          <div class="small">
+            @if (auth.canManageSongs()) {
+              Click "Add song" to add the first song.
+            } @else {
+              Songs added by the song leaders will appear here.
+            }
+          </div>
+        </div>
+      </div>
+    } @else {
+      <div class="songs-toolbar">
+        <label class="songs-search">
+          <i class="bi bi-search" aria-hidden="true"></i>
+          <input
+            type="search"
+            placeholder="Search by title or author..."
+            aria-label="Search songs"
+            [value]="query()"
+            (input)="onSearchInput($event)"
+          />
+        </label>
+        <span class="result-count">
+          @if (query().trim()) {
+            {{ filteredSongs().length }} of {{ songs().length }} songs
+          } @else {
+            {{ songs().length }} song{{ songs().length === 1 ? '' : 's' }}
+          }
+        </span>
+      </div>
+
+      @if (filteredSongs().length === 0) {
+        <div class="songs-empty songs-empty-sm">
+          <div class="empty-state">
+            <i class="bi bi-search"></i>
+            <strong>No song matches your search</strong>
+            <div class="small">Try another title or author name.</div>
+          </div>
+        </div>
+      } @else {
+        <div class="songs-grid">
+          @for (song of filteredSongs(); track song.id) {
+            <article class="song-card">
+              <div class="song-card-head">
+                <span class="song-disc" [class.muted]="!song.hasAudio">
+                  <i class="bi bi-music-note-beamed"></i>
+                </span>
+                @if (song.hasAudio) {
+                  <span class="audio-chip yes"><i class="bi bi-soundwave me-1"></i>Audio</span>
+                } @else {
+                  <span class="audio-chip no">No audio</span>
+                }
+              </div>
+
+              <a class="song-link" [routerLink]="['/songs', song.id]" [title]="'View ' + song.title">
+                <h2 class="song-title">{{ song.title }}</h2>
+              </a>
+
+              <div class="song-author">
+                @if (song.addedBy; as author) {
+                  <img
+                    [src]="auth.photoUrl(author.photo)"
+                    [alt]="author.firstName + ' ' + author.lastName"
+                    class="author-avatar"
+                  />
+                  <div class="author-info">
+                    <span class="author-name">{{ author.firstName }} {{ author.lastName }}</span>
+                    @if (author.email) {
+                      <span class="author-email">{{ author.email }}</span>
+                    }
+                  </div>
+                } @else {
+                  <div class="author-info">
+                    <span class="author-name">Unknown author</span>
+                  </div>
+                }
+              </div>
+
+              <div class="song-card-foot">
+                <span class="date-cell">
+                  <i class="bi bi-calendar3"></i>
+                  {{ song.createdAt ? (song.createdAt | date: 'dd MMM yyyy') : '—' }}
+                </span>
+                <div class="song-card-actions">
+                  <a class="song-open" [routerLink]="['/songs', song.id]" [attr.aria-label]="'Read lyrics of ' + song.title">
+                    Read lyrics <i class="bi bi-arrow-right"></i>
+                  </a>
+                  @if (auth.canManageSongs()) {
+                    <button
+                      type="button"
+                      class="btn-action btn-edit"
+                      [title]="'Edit ' + song.title"
+                      [attr.aria-label]="'Edit ' + song.title"
+                      [disabled]="loadingEdit()"
+                      (click)="openEdit(song)"
+                    >
+                      <i class="bi bi-pencil-square"></i>
+                    </button>
+                    <button
+                      type="button"
+                      class="btn-action btn-delete"
+                      [title]="'Delete ' + song.title"
+                      [attr.aria-label]="'Delete ' + song.title"
+                      (click)="openDelete(song)"
+                    >
+                      <i class="bi bi-trash3"></i>
+                    </button>
+                  }
+                </div>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (formOpen()) {
+  <div class="eq-overlay" role="presentation" (click)="closeForm()">
+    <div
+      class="eq-modal panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="song-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="stat-ico"><i class="bi bi-music-note-beamed"></i></span>
+        <div>
+          <h2 id="song-form-title" class="modal-heading">{{ editingSong() ? 'Edit song' : 'Add song' }}</h2>
+          <p class="modal-text mb-0">
+            @if (editingSong()) {
+              Update the title, lyrics or audio of this song.
+            } @else {
+              Add a new song with its title and lyrics. The audio file is optional.
+            }
+          </p>
+        </div>
+      </div>
+
+      @if (formError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ formError() }}</span>
+        </div>
+      }
+
+      <form (submit)="onFormSubmit($event)" novalidate>
+        <div class="mb-3">
+          <label for="song-title" class="form-label">Title <span class="text-scout-orange">*</span></label>
+          <input
+            id="song-title"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="!!formErrors()['title']"
+            maxlength="120"
+            placeholder="e.g. Campfire Song"
+            [value]="formTitle()"
+            (input)="onTitleInput($event)"
+          />
+          @if (formErrors()['title']) {
+            <div class="invalid-feedback d-block">{{ formErrors()['title'] }}</div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label for="song-lyrics" class="form-label">Lyrics <span class="text-scout-orange">*</span></label>
+          <textarea
+            id="song-lyrics"
+            class="form-control"
+            [class.is-invalid]="!!formErrors()['lyrics']"
+            rows="9"
+            placeholder="Write the lyrics of the song, one line per verse..."
+            [value]="formLyrics()"
+            (input)="onLyricsInput($event)"
+          ></textarea>
+          @if (formErrors()['lyrics']) {
+            <div class="invalid-feedback d-block">{{ formErrors()['lyrics'] }}</div>
+          }
+        </div>
+
+        <div class="mb-2">
+          <span class="form-label d-block">Audio</span>
+          <div class="audio-field file-drop-zone" appFileDrop [appFileDropInput]="songAudioInput">
+            @if (currentAudioUrl(); as audioUrl) {
+              <audio controls [src]="audioUrl" class="song-audio"></audio>
+            }
+            <div class="d-flex flex-wrap align-items-center gap-2 mt-2">
+              <label for="song-audio-input" class="btn btn-outline-scout-green btn-sm px-3 fw-semibold mb-0">
+                <i class="bi bi-music-note-list me-1"></i>{{ currentAudioUrl() ? 'Change audio' : 'Choose audio' }}
+              </label>
+              <input
+                #songAudioInput
+                id="song-audio-input"
+                type="file"
+                accept="audio/*,.mp3,.wav,.ogg,.m4a,.aac,.webm,.flac"
+                class="visually-hidden"
+                (change)="onAudioSelected($event)"
+              />
+              @if (canRemoveAudio()) {
+                <button type="button" class="btn btn-link btn-sm text-scout-orange fw-semibold p-0" (click)="removeAudio()">
+                  Remove audio
+                </button>
+              }
+            </div>
+            @if (currentAudioName()) {
+              <div class="audio-file small text-scout-muted mt-2">
+                <i class="bi bi-file-earmark-music me-1"></i>{{ currentAudioName() }}
+              </div>
+            }
+            @if (audioError()) {
+              <div class="invalid-feedback d-block mt-2">{{ audioError() }}</div>
+            }
+            <div class="form-hint mt-2">Drag &amp; drop an audio file here or click the button &middot; MP3, WAV, OGG, M4A, AAC or WEBM &middot; maximum 10 MB</div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+          <button
+            type="button"
+            class="btn btn-outline-scout-green px-3 fw-semibold"
+            [disabled]="saving()"
+            (click)="closeForm()"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-scout-orange px-3 fw-semibold" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            } @else {
+              <i class="bi bi-check2-circle me-1"></i>
+            }
+            {{ editingSong() ? 'Save changes' : 'Add song' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (deletingSong(); as target) {
+  <div class="eq-overlay" role="presentation" (click)="closeDelete()">
+    <div
+      class="eq-modal eq-modal-sm panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="song-delete-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="stat-ico red"><i class="bi bi-trash3"></i></span>
+        <div>
+          <h2 id="song-delete-title" class="modal-heading">Delete song</h2>
+          <p class="modal-text mb-0">
+            You are about to delete <strong>{{ target.title }}</strong>. This action cannot be undone.
+          </p>
+        </div>
+      </div>
+
+      @if (deleteError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ deleteError() }}</span>
+        </div>
+      }
+
+      <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+        <button
+          type="button"
+          class="btn btn-outline-scout-green px-3 fw-semibold"
+          [disabled]="deleting()"
+          (click)="closeDelete()"
+        >
+          Cancel
+        </button>
+        <button type="button" class="btn btn-scout-danger px-3" [disabled]="deleting()" (click)="confirmDelete()">
+          @if (deleting()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-trash3 me-1"></i>
+          }
+          Delete song
+        </button>
+      </div>
+    </div>
+  </div>
+}

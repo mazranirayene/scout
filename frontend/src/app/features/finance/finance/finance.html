@@ -1,0 +1,779 @@
+<section class="fin-page">
+  <div class="container">
+    <!-- Hero -->
+    <div class="fin-hero">
+      <div class="fin-hero-main">
+        <span class="fin-kicker"><i class="bi bi-safe2-fill"></i> Treasury</span>
+        <h1 class="fin-title">Finance</h1>
+        <p class="fin-sub">
+          Track every dinar the association receives and spends, follow the statistics and build financial
+          reports for any period you choose.
+        </p>
+        <div class="fin-hero-actions">
+          <button type="button" class="btn btn-scout-orange fw-semibold px-4" (click)="openAdd(activeTab())">
+            <i class="bi bi-plus-lg me-2"></i>Add transaction
+          </button>
+          <button type="button" class="btn btn-fin-ghost fw-semibold px-4" (click)="openCreateReport()">
+            <i class="bi bi-file-earmark-bar-graph me-2"></i>Create report
+          </button>
+        </div>
+      </div>
+      <div class="fin-balance-plate">
+        <span class="plate-label"><i class="bi bi-wallet2 me-2"></i>Current balance</span>
+        <span class="plate-value" [class.negative]="summary().balance < 0">
+          {{ summary().balance | number: '1.0-3' }} <small>TND</small>
+        </span>
+        <div class="plate-split">
+          <span class="in"><i class="bi bi-arrow-down-circle-fill me-1"></i>In {{ summary().income | number: '1.0-3' }}</span>
+          <span class="out"><i class="bi bi-arrow-up-circle-fill me-1"></i>Out {{ summary().expenses | number: '1.0-3' }}</span>
+        </div>
+        <span class="plate-count">
+          {{ summary().transactionCount }} transaction{{ summary().transactionCount === 1 ? '' : 's' }} recorded
+        </span>
+      </div>
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span class="flex-grow-1">{{ successMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+      </div>
+    }
+    @if (loadError()) {
+      <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ loadError() }}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadTransactions()">Retry</button>
+      </div>
+    }
+
+    <!-- Stat cards -->
+    <div class="row g-3 mb-4">
+      <div class="col-6 col-xl-3">
+        <div class="fin-stat income h-100">
+          <span class="fin-stat-ico"><i class="bi bi-arrow-down-left-circle"></i></span>
+          <span class="fin-stat-body">
+            <span class="fin-stat-lbl">Total income</span>
+            <span class="fin-stat-val">{{ summary().income | number: '1.0-3' }} <small>TND</small></span>
+            <span class="fin-stat-sub">{{ summary().incomeCount }} entr{{ summary().incomeCount === 1 ? 'y' : 'ies' }}</span>
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="fin-stat expense h-100">
+          <span class="fin-stat-ico"><i class="bi bi-arrow-up-right-circle"></i></span>
+          <span class="fin-stat-body">
+            <span class="fin-stat-lbl">Total expenses</span>
+            <span class="fin-stat-val">{{ summary().expenses | number: '1.0-3' }} <small>TND</small></span>
+            <span class="fin-stat-sub">{{ summary().expenseCount }} payment{{ summary().expenseCount === 1 ? '' : 's' }}</span>
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="fin-stat balance h-100">
+          <span class="fin-stat-ico"><i class="bi bi-piggy-bank"></i></span>
+          <span class="fin-stat-body">
+            <span class="fin-stat-lbl">Net balance</span>
+            <span class="fin-stat-val">{{ summary().balance | number: '1.0-3' }} <small>TND</small></span>
+            <span class="fin-stat-sub">Income minus expenses</span>
+          </span>
+        </div>
+      </div>
+      <div class="col-6 col-xl-3">
+        <div class="fin-stat month h-100">
+          <span class="fin-stat-ico"><i class="bi bi-calendar3"></i></span>
+          <span class="fin-stat-body">
+            <span class="fin-stat-lbl">This month</span>
+            <span class="fin-stat-val">{{ currentMonth().net | number: '1.0-3' }} <small>TND</small></span>
+            <span class="fin-stat-sub">In {{ currentMonth().income | number: '1.0-3' }} · Out {{ currentMonth().expenses | number: '1.0-3' }}</span>
+          </span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Charts -->
+    <div class="row g-3 mb-4">
+      <div class="col-lg-7">
+        <div class="fin-card h-100">
+          <div class="fin-card-head">
+            <div>
+              <h2 class="fin-card-title">Cash flow</h2>
+              <p class="fin-card-sub">Income and expenses over the last 6 months</p>
+            </div>
+            <span class="fin-card-badge"><i class="bi bi-bar-chart-line"></i></span>
+          </div>
+          <app-fin-bar-chart [data]="monthlyChart()" />
+        </div>
+      </div>
+      <div class="col-lg-5">
+        <div class="fin-card h-100">
+          <div class="fin-card-head">
+            <div>
+              <h2 class="fin-card-title">Income by source</h2>
+              <p class="fin-card-sub">Where the association's money comes from</p>
+            </div>
+            <span class="fin-card-badge orange"><i class="bi bi-pie-chart"></i></span>
+          </div>
+          @if (hasIncomeData()) {
+            <app-fin-donut-chart
+              [data]="sourceDonut()"
+              [centerValue]="compact(summary().income) + ' TND'"
+              centerLabel="Total income"
+            />
+          } @else {
+            <div class="fin-chart-empty">
+              <i class="bi bi-pie-chart"></i>
+              <p>No income recorded yet. Add your first income to see the breakdown by source.</p>
+            </div>
+          }
+        </div>
+      </div>
+    </div>
+
+    <!-- Ledger with tabs -->
+    <div class="fin-card fin-ledger mb-4">
+      <div class="fin-ledger-head">
+        <div class="fin-ledger-tabs" role="tablist" aria-label="Transactions ledger">
+          <button
+            type="button"
+            role="tab"
+            class="fin-tab"
+            [class.active]="activeTab() === 'income'"
+            [attr.aria-selected]="activeTab() === 'income'"
+            (click)="activeTab.set('income')"
+          >
+            <i class="bi bi-arrow-down-circle"></i> Income
+            <span class="fin-tab-count">{{ incomeTransactions().length }}</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            class="fin-tab expense"
+            [class.active]="activeTab() === 'expense'"
+            [attr.aria-selected]="activeTab() === 'expense'"
+            (click)="activeTab.set('expense')"
+          >
+            <i class="bi bi-arrow-up-circle"></i> Expenses
+            <span class="fin-tab-count">{{ expenseTransactions().length }}</span>
+          </button>
+        </div>
+        <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="openAdd(activeTab())">
+          <i class="bi bi-plus-lg me-1"></i> {{ activeTab() === 'income' ? 'Add income' : 'Add expense' }}
+        </button>
+      </div>
+
+      @if (loading()) {
+        <div class="fin-loading">
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Loading transactions…
+        </div>
+      } @else if (activeTab() === 'income') {
+        @if (incomeTransactions().length === 0) {
+          <div class="fin-empty">
+            <span class="fin-empty-ico"><i class="bi bi-cash-stack"></i></span>
+            <h3>No income recorded yet</h3>
+            <p>Money received by the association (donations, events, membership fees…) will appear here.</p>
+            <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="openAdd('income')">
+              <i class="bi bi-plus-lg me-1"></i> Add income
+            </button>
+          </div>
+        } @else {
+          <div class="fin-tab-summary">
+            <span><i class="bi bi-arrow-down-circle me-1"></i>Money in · {{ incomeTransactions().length }} entr{{ incomeTransactions().length === 1 ? 'y' : 'ies' }}</span>
+            <strong class="text-income">+ {{ summary().income | number: '1.0-3' }} TND</strong>
+          </div>
+          <div class="table-responsive">
+            <table class="fin-table">
+              <thead>
+                <tr>
+                  <th>Source</th>
+                  <th>Date</th>
+                  <th>Recorded by</th>
+                  <th class="text-end">Amount</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tx of incomeTransactions(); track tx.id) {
+                  <tr>
+                    <td>
+                      <span class="fin-primary"><i class="bi bi-cash-coin me-2"></i>{{ tx.source }}</span>
+                    </td>
+                    <td class="fin-date">{{ formatDate(tx.date) }}</td>
+                    <td class="fin-muted">{{ recorderName(tx) }}</td>
+                    <td class="text-end fin-amount income">+ {{ tx.amount | number: '1.0-3' }} TND</td>
+                    <td class="text-end fin-row-actions">
+                      <button type="button" class="btn-action btn-edit" title="Edit income" aria-label="Edit income" (click)="openEdit(tx)">
+                        <i class="bi bi-pencil-square"></i>
+                      </button>
+                      <button type="button" class="btn-action btn-delete" title="Delete income" aria-label="Delete income" (click)="askDeleteTransaction(tx)">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      } @else {
+        @if (expenseTransactions().length === 0) {
+          <div class="fin-empty">
+            <span class="fin-empty-ico orange"><i class="bi bi-receipt-cutoff"></i></span>
+            <h3>No expenses recorded yet</h3>
+            <p>Every payment made by the association (purchases, rentals, repairs…) will appear here with its receipt.</p>
+            <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="openAdd('expense')">
+              <i class="bi bi-plus-lg me-1"></i> Add expense
+            </button>
+          </div>
+        } @else {
+          <div class="fin-tab-summary">
+            <span><i class="bi bi-arrow-up-circle me-1"></i>Money out · {{ expenseTransactions().length }} payment{{ expenseTransactions().length === 1 ? '' : 's' }}</span>
+            <strong class="text-expense">− {{ summary().expenses | number: '1.0-3' }} TND</strong>
+          </div>
+          <div class="table-responsive">
+            <table class="fin-table">
+              <thead>
+                <tr>
+                  <th>Description</th>
+                  <th>Date</th>
+                  <th>Receipt</th>
+                  <th>Recorded by</th>
+                  <th class="text-end">Amount</th>
+                  <th class="text-end">Actions</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (tx of expenseTransactions(); track tx.id) {
+                  <tr>
+                    <td>
+                      <span class="fin-primary"><i class="bi bi-bag-dash me-2"></i>{{ tx.description }}</span>
+                    </td>
+                    <td class="fin-date">{{ formatDate(tx.date) }}</td>
+                    <td>
+                      @if (tx.hasReceipt && tx.receipt) {
+                        <a
+                          class="receipt-chip"
+                          [href]="auth.fileUrl(tx.receipt)"
+                          target="_blank"
+                          rel="noopener"
+                          title="Open receipt"
+                        >
+                          <i class="bi" [class.bi-file-earmark-pdf-fill]="isPdf(tx.receipt)" [class.bi-receipt]="!isPdf(tx.receipt)"></i>
+                          Receipt
+                        </a>
+                      } @else {
+                        <span class="receipt-none">No receipt</span>
+                      }
+                    </td>
+                    <td class="fin-muted">{{ recorderName(tx) }}</td>
+                    <td class="text-end fin-amount expense">− {{ tx.amount | number: '1.0-3' }} TND</td>
+                    <td class="text-end fin-row-actions">
+                      <button type="button" class="btn-action btn-edit" title="Edit expense" aria-label="Edit expense" (click)="openEdit(tx)">
+                        <i class="bi bi-pencil-square"></i>
+                      </button>
+                      <button type="button" class="btn-action btn-delete" title="Delete expense" aria-label="Delete expense" (click)="askDeleteTransaction(tx)">
+                        <i class="bi bi-trash3"></i>
+                      </button>
+                    </td>
+                  </tr>
+                }
+              </tbody>
+            </table>
+          </div>
+        }
+      }
+    </div>
+
+    <!-- Financial reports -->
+    <div class="fin-card fin-reports">
+      <div class="fin-card-head fin-reports-head">
+        <div>
+          <h2 class="fin-card-title"><i class="bi bi-file-earmark-bar-graph me-2"></i>Financial reports</h2>
+          <p class="fin-card-sub">
+            Create a report for a chosen period and save it in the database. You can then change its period,
+            delete it or export it as a PDF.
+          </p>
+        </div>
+        <button type="button" class="btn btn-scout-orange fw-semibold px-4" (click)="openCreateReport()">
+          <i class="bi bi-plus-lg me-2"></i>Create report
+        </button>
+      </div>
+
+      @if (reportsLoading()) {
+        <div class="fin-loading">
+          <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+          Loading reports…
+        </div>
+      } @else if (reports().length === 0) {
+        <div class="fin-empty">
+          <span class="fin-empty-ico orange"><i class="bi bi-file-earmark-bar-graph"></i></span>
+          <h3>No financial reports yet</h3>
+          <p>Choose a period and generate your first report with charts, summaries and totals.</p>
+          <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="openCreateReport()">
+            <i class="bi bi-plus-lg me-1"></i> Create report
+          </button>
+        </div>
+      } @else {
+        <div class="report-grid">
+          @for (report of reports(); track report.id) {
+            <article class="report-card">
+              <div class="report-card-top">
+                <span class="report-card-ico"><i class="bi bi-file-earmark-bar-graph"></i></span>
+                <div class="report-card-info">
+                  <h3 class="report-card-name">{{ report.name }}</h3>
+                  <span class="report-period">
+                    <i class="bi bi-calendar-range me-1"></i>{{ formatDate(report.periodStart) }} → {{ formatDate(report.periodEnd) }}
+                  </span>
+                </div>
+              </div>
+              <div class="report-card-stats">
+                <span>
+                  <small>Income</small>
+                  <strong class="text-income">+ {{ report.totals.income | number: '1.0-3' }}</strong>
+                </span>
+                <span>
+                  <small>Expenses</small>
+                  <strong class="text-expense">− {{ report.totals.expenses | number: '1.0-3' }}</strong>
+                </span>
+                <span>
+                  <small>Balance</small>
+                  <strong [class.text-income]="report.totals.balance >= 0" [class.text-expense]="report.totals.balance < 0">
+                    {{ report.totals.balance | number: '1.0-3' }}
+                  </strong>
+                </span>
+              </div>
+              <div class="report-card-meta">
+                <span><i class="bi bi-person me-1"></i>{{ reportAuthor(report) }}</span>
+                <span><i class="bi bi-clock me-1"></i>{{ report.updatedAt | date: 'd MMM yyyy' }}</span>
+              </div>
+              <div class="report-card-actions">
+                <a class="btn btn-sm btn-scout-orange fw-semibold" [routerLink]="['/finance/reports', report.id]">
+                  <i class="bi bi-eye me-1"></i> View
+                </a>
+                <button type="button" class="btn btn-sm btn-fin-outline" (click)="openEditReport(report)" title="Change the report period">
+                  <i class="bi bi-calendar2-range me-1"></i> Period
+                </button>
+                <a
+                  class="btn btn-sm btn-fin-outline"
+                  [routerLink]="['/finance/reports', report.id]"
+                  [queryParams]="{ print: 1 }"
+                  title="Export as PDF"
+                >
+                  <i class="bi bi-file-earmark-pdf me-1"></i> PDF
+                </a>
+                <button
+                  type="button"
+                  class="btn btn-sm btn-fin-danger"
+                  (click)="askDeleteReport(report)"
+                  title="Delete report"
+                  aria-label="Delete report"
+                >
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    </div>
+  </div>
+</section>
+
+<!-- Transaction modal -->
+@if (formOpen()) {
+  <div class="fin-overlay" role="presentation" (click)="closeForm()">
+    <div class="fin-modal" role="dialog" aria-modal="true" aria-labelledby="fin-form-title" (click)="$event.stopPropagation()">
+      <div class="fin-modal-head">
+        <div>
+          <h2 id="fin-form-title" class="fin-modal-title">
+            {{ editingTx() ? 'Edit transaction' : formType() === 'income' ? 'Add income' : 'Add expense' }}
+          </h2>
+          <p class="fin-modal-sub">
+            @if (editingTx()) {
+              Update the details of this {{ formType() === 'income' ? 'income' : 'expense' }}.
+            } @else if (formType() === 'income') {
+              Record money received by the association.
+            } @else {
+              Record a payment made by the association.
+            }
+          </p>
+        </div>
+        <button type="button" class="fin-modal-close" (click)="closeForm()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form class="fin-modal-body" (submit)="$event.preventDefault(); saveTransaction()" novalidate>
+        @if (!editingTx()) {
+          <div class="type-switch" role="group" aria-label="Transaction type">
+            <button
+              type="button"
+              class="type-btn income"
+              [class.active]="formType() === 'income'"
+              [attr.aria-pressed]="formType() === 'income'"
+              (click)="setFormType('income')"
+            >
+              <i class="bi bi-arrow-down-circle me-1"></i> Income
+            </button>
+            <button
+              type="button"
+              class="type-btn expense"
+              [class.active]="formType() === 'expense'"
+              [attr.aria-pressed]="formType() === 'expense'"
+              (click)="setFormType('expense')"
+            >
+              <i class="bi bi-arrow-up-circle me-1"></i> Expenses
+            </button>
+          </div>
+        }
+
+        @if (formType() === 'income') {
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="fin-source">Money source <span class="req">*</span></label>
+            <div class="input-group">
+              <span class="input-group-text"><i class="bi bi-cash-coin"></i></span>
+              <input
+                id="fin-source"
+                type="text"
+                class="form-control"
+                [class.is-invalid]="formErrors()['source']"
+                list="fin-source-options"
+                maxlength="120"
+                placeholder="e.g. Donations, Bake sale, Membership fees"
+                [value]="formSource()"
+                (input)="formSource.set($any($event.target).value); clearFieldError('source')"
+              />
+              <datalist id="fin-source-options">
+                @for (source of sourceSuggestions(); track source) {
+                  <option [value]="source"></option>
+                }
+              </datalist>
+            </div>
+            @if (formErrors()['source']) {
+              <div class="invalid-feedback d-block">{{ formErrors()['source'] }}</div>
+            }
+            <p class="form-hint mt-1">Who gave the money: a person, an event, an activity, a donation…</p>
+          </div>
+        } @else {
+          <div class="mb-3">
+            <label class="form-label fw-semibold" for="fin-description">Description <span class="req">*</span></label>
+            <textarea
+              id="fin-description"
+              class="form-control"
+              [class.is-invalid]="formErrors()['description']"
+              rows="2"
+              maxlength="300"
+              placeholder="e.g. Tent repair, Bus rental for camp, First aid supplies"
+              [value]="formDescription()"
+              (input)="formDescription.set($any($event.target).value); clearFieldError('description')"
+            ></textarea>
+            @if (formErrors()['description']) {
+              <div class="invalid-feedback d-block">{{ formErrors()['description'] }}</div>
+            }
+          </div>
+
+          <div class="mb-3">
+            <label class="form-label fw-semibold">Receipt <span class="opt">(optional)</span></label>
+            <div class="receipt-drop file-drop-zone" appFileDrop [appFileDropInput]="receiptInput">
+              @if (receiptKind() === 'image' && receiptPreview()) {
+                <img [src]="receiptPreview()" alt="Receipt preview" class="receipt-thumb" />
+              } @else if (receiptKind() === 'pdf') {
+                <span class="receipt-ico pdf"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+              } @else if (existingReceiptUrl() && !removeReceipt()) {
+                @if (isPdf(existingReceiptUrl())) {
+                  <span class="receipt-ico pdf"><i class="bi bi-file-earmark-pdf-fill"></i></span>
+                } @else {
+                  <img [src]="existingReceiptUrl()" alt="Current receipt" class="receipt-thumb" />
+                }
+              } @else {
+                <span class="receipt-ico"><i class="bi bi-cloud-arrow-up"></i></span>
+              }
+              <div class="receipt-info">
+                @if (receiptFile()) {
+                  <strong class="receipt-name">{{ receiptFile()!.name }}</strong>
+                  <span class="receipt-hint">
+                    {{ existingReceiptUrl() && !removeReceipt() ? 'New receipt selected — it will replace the current one.' : 'New receipt selected.' }}
+                  </span>
+                } @else if (existingReceiptUrl() && !removeReceipt()) {
+                  <strong class="receipt-name">Receipt attached</strong>
+                  <a class="receipt-link" [href]="existingReceiptUrl()" target="_blank" rel="noopener">
+                    Open current receipt <i class="bi bi-box-arrow-up-right ms-1"></i>
+                  </a>
+                } @else {
+                  <strong class="receipt-name">{{ removeReceipt() ? 'Receipt will be removed' : 'Drag & drop the receipt here' }}</strong>
+                  <span class="receipt-hint">or choose a file — image or PDF, maximum 10 MB</span>
+                }
+                <div class="receipt-btns">
+                  <button type="button" class="btn btn-sm btn-fin-outline" (click)="receiptInput.click()">
+                    <i class="bi bi-folder2-open me-1"></i>
+                    {{ receiptFile() || (existingReceiptUrl() && !removeReceipt()) ? 'Change receipt' : 'Choose receipt' }}
+                  </button>
+                  @if (receiptFile()) {
+                    <button type="button" class="btn btn-sm btn-fin-danger-soft" (click)="clearReceiptSelection(receiptInput)">
+                      <i class="bi bi-x-lg me-1"></i> Remove
+                    </button>
+                  } @else if (existingReceiptUrl() && !removeReceipt()) {
+                    <button type="button" class="btn btn-sm btn-fin-danger-soft" (click)="removeExistingReceipt()">
+                      <i class="bi bi-trash3 me-1"></i> Remove receipt
+                    </button>
+                  } @else if (removeReceipt()) {
+                    <button type="button" class="btn btn-sm btn-fin-outline" (click)="removeReceipt.set(false)">
+                      <i class="bi bi-arrow-counterclockwise me-1"></i> Keep receipt
+                    </button>
+                  }
+                </div>
+              </div>
+              <input #receiptInput type="file" class="visually-hidden" [accept]="receiptAccept" (change)="onReceiptPicked($event)" />
+            </div>
+            @if (receiptError()) {
+              <div class="invalid-feedback d-block">{{ receiptError() }}</div>
+            }
+            <p class="form-hint mt-1">Attach the proof of payment (invoice, receipt of transfer…). Images and PDF are accepted.</p>
+          </div>
+        }
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="fin-amount">Amount <span class="req">*</span></label>
+            <div class="input-group">
+              <input
+                id="fin-amount"
+                type="number"
+                step="0.001"
+                min="0.001"
+                class="form-control"
+                [class.is-invalid]="formErrors()['amount']"
+                placeholder="0.000"
+                [value]="formAmount()"
+                (input)="formAmount.set($any($event.target).value); clearFieldError('amount')"
+              />
+              <span class="input-group-text fw-semibold">TND</span>
+            </div>
+            @if (formErrors()['amount']) {
+              <div class="invalid-feedback d-block">{{ formErrors()['amount'] }}</div>
+            }
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="fin-date">Date <span class="req">*</span></label>
+            <input
+              id="fin-date"
+              type="date"
+              class="form-control"
+              [class.is-invalid]="formErrors()['date']"
+              [value]="formDate()"
+              (input)="formDate.set($any($event.target).value); clearFieldError('date')"
+            />
+            @if (formErrors()['date']) {
+              <div class="invalid-feedback d-block">{{ formErrors()['date'] }}</div>
+            }
+          </div>
+        </div>
+
+        @if (formError()) {
+          <div class="alert alert-danger py-2 mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ formError() }}
+          </div>
+        }
+
+        <div class="fin-modal-foot">
+          <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="saving()" (click)="closeForm()">Cancel</button>
+          <button type="submit" class="btn btn-scout-orange fw-semibold px-4" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            {{ editingTx() ? 'Save changes' : formType() === 'income' ? 'Add income' : 'Add expense' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Delete transaction modal -->
+@if (deleting(); as tx) {
+  <div class="fin-overlay" role="presentation" (click)="closeDeleteTransaction()">
+    <div class="fin-modal fin-modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="fin-delete-title" (click)="$event.stopPropagation()">
+      <div class="fin-modal-head">
+        <div>
+          <h2 id="fin-delete-title" class="fin-modal-title">Delete {{ tx.type === 'income' ? 'income' : 'expense' }}?</h2>
+          <p class="fin-modal-sub">This action cannot be undone.</p>
+        </div>
+        <button type="button" class="fin-modal-close" (click)="closeDeleteTransaction()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="fin-modal-body">
+        <p class="fin-confirm-text">
+          @if (tx.type === 'income') {
+            The income <strong>{{ tx.source }}</strong> of <strong>{{ tx.amount | number: '1.0-3' }} TND</strong>
+            ({{ formatDate(tx.date) }}) will be permanently deleted.
+          } @else {
+            The expense <strong>{{ tx.description }}</strong> of <strong>{{ tx.amount | number: '1.0-3' }} TND</strong>
+            ({{ formatDate(tx.date) }}) will be permanently deleted@if (tx.hasReceipt) {, along with its receipt}.
+          }
+        </p>
+        @if (deleteError()) {
+          <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ deleteError() }}
+          </div>
+        }
+        <div class="fin-modal-foot">
+          <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="deleteSaving()" (click)="closeDeleteTransaction()">Cancel</button>
+          <button type="button" class="btn btn-danger fw-semibold px-4" [disabled]="deleteSaving()" (click)="confirmDeleteTransaction()">
+            @if (deleteSaving()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Report create / edit modal -->
+@if (reportModalOpen()) {
+  <div class="fin-overlay" role="presentation" (click)="closeReportModal()">
+    <div class="fin-modal" role="dialog" aria-modal="true" aria-labelledby="fin-report-title" (click)="$event.stopPropagation()">
+      <div class="fin-modal-head">
+        <div>
+          <h2 id="fin-report-title" class="fin-modal-title">
+            {{ editingReport() ? 'Edit report period' : 'Create financial report' }}
+          </h2>
+          <p class="fin-modal-sub">
+            @if (editingReport()) {
+              Choose a new period: the report content will be recalculated and saved.
+            } @else {
+              The report takes a snapshot of all transactions in the chosen period and is saved in the database.
+            }
+          </p>
+        </div>
+        <button type="button" class="fin-modal-close" (click)="closeReportModal()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+
+      <form class="fin-modal-body" (submit)="$event.preventDefault(); saveReport()" novalidate>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="rep-name">Report name <span class="opt">(optional)</span></label>
+          <input
+            id="rep-name"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="reportErrors()['name']"
+            maxlength="120"
+            placeholder="Leave empty to name it from the period"
+            [value]="reportName()"
+            (input)="reportName.set($any($event.target).value); clearReportError('name')"
+          />
+          @if (reportErrors()['name']) {
+            <div class="invalid-feedback d-block">{{ reportErrors()['name'] }}</div>
+          }
+        </div>
+
+        <div class="rep-presets">
+          <span class="rep-presets-lbl">Quick periods</span>
+          <div class="rep-presets-row">
+            <button type="button" class="preset-btn" (click)="applyPreset('thisMonth')">This month</button>
+            <button type="button" class="preset-btn" (click)="applyPreset('lastMonth')">Last month</button>
+            <button type="button" class="preset-btn" (click)="applyPreset('thisYear')">This year</button>
+            <button type="button" class="preset-btn" (click)="applyPreset('last30')">Last 30 days</button>
+          </div>
+        </div>
+
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="rep-start">Period start <span class="req">*</span></label>
+            <input
+              id="rep-start"
+              type="date"
+              class="form-control"
+              [class.is-invalid]="reportErrors()['periodStart']"
+              [value]="reportStart()"
+              (input)="reportStart.set($any($event.target).value); clearReportError('periodStart')"
+            />
+            @if (reportErrors()['periodStart']) {
+              <div class="invalid-feedback d-block">{{ reportErrors()['periodStart'] }}</div>
+            }
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="rep-end">Period end <span class="req">*</span></label>
+            <input
+              id="rep-end"
+              type="date"
+              class="form-control"
+              [class.is-invalid]="reportErrors()['periodEnd']"
+              [value]="reportEnd()"
+              (input)="reportEnd.set($any($event.target).value); clearReportError('periodEnd')"
+            />
+            @if (reportErrors()['periodEnd']) {
+              <div class="invalid-feedback d-block">{{ reportErrors()['periodEnd'] }}</div>
+            }
+          </div>
+        </div>
+
+        <p class="form-hint mb-3">
+          <i class="bi bi-info-circle me-1"></i>
+          Both dates are included. The report contains charts, totals, the breakdown by source, the list of
+          incomes and expenses, and can be exported as a PDF.
+        </p>
+
+        @if (reportError()) {
+          <div class="alert alert-danger py-2 mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ reportError() }}
+          </div>
+        }
+
+        <div class="fin-modal-foot">
+          <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="reportSaving()" (click)="closeReportModal()">Cancel</button>
+          <button type="submit" class="btn btn-scout-orange fw-semibold px-4" [disabled]="reportSaving()">
+            @if (reportSaving()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            {{ editingReport() ? 'Save changes' : 'Create report' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Delete report modal -->
+@if (deletingReport(); as report) {
+  <div class="fin-overlay" role="presentation" (click)="closeDeleteReport()">
+    <div class="fin-modal fin-modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="fin-report-delete-title" (click)="$event.stopPropagation()">
+      <div class="fin-modal-head">
+        <div>
+          <h2 id="fin-report-delete-title" class="fin-modal-title">Delete report?</h2>
+          <p class="fin-modal-sub">This action cannot be undone.</p>
+        </div>
+        <button type="button" class="fin-modal-close" (click)="closeDeleteReport()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="fin-modal-body">
+        <p class="fin-confirm-text">
+          The report <strong>{{ report.name }}</strong>
+          ({{ formatDate(report.periodStart) }} → {{ formatDate(report.periodEnd) }}) will be permanently deleted.
+          The transactions themselves are not affected.
+        </p>
+        @if (reportDeleteError()) {
+          <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ reportDeleteError() }}
+          </div>
+        }
+        <div class="fin-modal-foot">
+          <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="reportDeleteSaving()" (click)="closeDeleteReport()">Cancel</button>
+          <button type="button" class="btn btn-danger fw-semibold px-4" [disabled]="reportDeleteSaving()" (click)="confirmDeleteReport()">
+            @if (reportDeleteSaving()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}

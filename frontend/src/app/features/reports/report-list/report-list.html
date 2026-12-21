@@ -1,0 +1,210 @@
+<section class="ar-page">
+  <div class="container">
+    <!-- Hero -->
+    <header class="ar-hero">
+      <div class="ar-hero-main">
+        <span class="ar-kicker"><i class="bi bi-archive-fill"></i> Official records</span>
+        <h1 class="ar-title">Reports &amp; Decisions</h1>
+        <p class="ar-sub">
+          Keep every camp report, annual activity report, great decision, new rule and objective of the
+          association in one organised archive.
+        </p>
+        <div class="ar-hero-actions">
+          <button type="button" id="rpt-new" class="btn btn-scout-orange fw-semibold px-4" (click)="openCreate()">
+            <i class="bi bi-plus-lg me-2"></i>New entry
+          </button>
+        </div>
+      </div>
+      <div class="ar-seal" aria-label="Archive summary">
+        <span class="seal-ring"><i class="bi bi-patch-check-fill"></i></span>
+        <span class="seal-lbl">Archive</span>
+        <span class="seal-num">{{ summary().total }}</span>
+        <span class="seal-sub">entr{{ summary().total === 1 ? 'y' : 'ies' }} recorded</span>
+        <div class="seal-split">
+          <span class="ok"><i class="bi bi-check-circle-fill me-1"></i>{{ summary().published }} published</span>
+          <span class="dr"><i class="bi bi-pencil-square me-1"></i>{{ summary().drafts }} draft{{ summary().drafts === 1 ? '' : 's' }}</span>
+        </div>
+      </div>
+    </header>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span class="flex-grow-1">{{ successMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+      </div>
+    }
+    @if (loadError()) {
+      <div class="alert alert-danger d-flex align-items-center gap-2" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ loadError() }}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="loadReports()">Retry</button>
+      </div>
+    }
+
+    <!-- Category deck -->
+    <div class="ar-deck" role="group" aria-label="Filter by category">
+      <button
+        type="button"
+        class="ar-cat all"
+        [class.active]="activeCategory() === 'all'"
+        [attr.aria-pressed]="activeCategory() === 'all'"
+        (click)="activeCategory.set('all')"
+      >
+        <span class="ar-cat-ico"><i class="bi bi-collection-fill"></i></span>
+        <span class="ar-cat-body">
+          <span class="ar-cat-name">All entries</span>
+          <span class="ar-cat-count">{{ summary().total }}</span>
+        </span>
+      </button>
+      @for (cat of categories; track cat.value) {
+        <button
+          type="button"
+          class="ar-cat"
+          [attr.data-cat]="cat.value"
+          [class.active]="activeCategory() === cat.value"
+          [attr.aria-pressed]="activeCategory() === cat.value"
+          (click)="activeCategory.set(cat.value)"
+        >
+          <span class="ar-cat-ico"><i [class]="'bi ' + cat.icon"></i></span>
+          <span class="ar-cat-body">
+            <span class="ar-cat-name">{{ cat.plural }}</span>
+            <span class="ar-cat-count">{{ categoryCount(cat.value) }}</span>
+          </span>
+        </button>
+      }
+    </div>
+
+    <!-- Toolbar -->
+    <div class="ar-toolbar">
+      <div class="ar-search">
+        <i class="bi bi-search"></i>
+        <input
+          id="rpt-search"
+          type="search"
+          class="form-control"
+          placeholder="Search by title, summary, content or author…"
+          aria-label="Search entries"
+          [value]="search()"
+          (input)="search.set($any($event.target).value)"
+        />
+      </div>
+      <select
+        id="rpt-year-filter"
+        class="form-select"
+        aria-label="Filter by year"
+        [value]="yearFilter()"
+        (change)="yearFilter.set($any($event.target).value)"
+      >
+        <option value="all">All years</option>
+        @for (year of summary().years; track year) {
+          <option [value]="'' + year">{{ year }}</option>
+        }
+      </select>
+      <select
+        id="rpt-status-filter"
+        class="form-select"
+        aria-label="Filter by status"
+        [value]="statusFilter()"
+        (change)="statusFilter.set($any($event.target).value)"
+      >
+        <option value="all">All statuses</option>
+        <option value="published">Published</option>
+        <option value="draft">Draft</option>
+      </select>
+      @if (hasActiveFilters()) {
+        <button type="button" id="rpt-clear" class="btn btn-sm btn-ar-clear" (click)="clearFilters()">
+          <i class="bi bi-x-circle me-1"></i>Clear filters
+        </button>
+      }
+    </div>
+
+    @if (!loading() && reports().length > 0) {
+      <p class="ar-result">
+        Showing <strong>{{ filteredReports().length }}</strong> of <strong>{{ reports().length }}</strong>
+        {{ reports().length === 1 ? 'entry' : 'entries' }}
+      </p>
+    }
+
+    <!-- Registry -->
+    @if (loading()) {
+      <div class="ar-loading">
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        Loading the archive…
+      </div>
+    } @else if (reports().length === 0) {
+      <div class="ar-empty">
+        <span class="ar-empty-ico"><i class="bi bi-journal-bookmark"></i></span>
+        <h2>The archive is still empty</h2>
+        <p>
+          Create your first entry: a camp report, an annual activity report, a great decision, a new rule
+          or an objective. Each entry is saved as an official record you can read and print.
+        </p>
+        <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="openCreate()">
+          <i class="bi bi-plus-lg me-1"></i> New entry
+        </button>
+      </div>
+    } @else if (filteredReports().length === 0) {
+      <div class="ar-empty">
+        <span class="ar-empty-ico orange"><i class="bi bi-funnel"></i></span>
+        <h2>No entries match your filters</h2>
+        <p>Try another category, year, status or search term.</p>
+        <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="clearFilters()">
+          <i class="bi bi-x-circle me-1"></i> Clear filters
+        </button>
+      </div>
+    } @else {
+      <div class="ar-registry">
+        @for (report of filteredReports(); track report.id) {
+          <article class="ar-entry" [attr.data-cat]="report.category">
+            <span class="ar-entry-spine" aria-hidden="true"></span>
+            <span class="ar-entry-ico"><i [class]="'bi ' + categoryIcon(report)"></i></span>
+            <div class="ar-entry-main">
+              <div class="ar-entry-top">
+                <span class="ar-badge">{{ categoryLabel(report) }}</span>
+                <span class="ar-year"><i class="bi bi-calendar3"></i> {{ report.year }}</span>
+                <span class="ar-status" [class.draft]="report.status === 'draft'">{{ statusLabel(report.status) }}</span>
+              </div>
+              <h2 class="ar-entry-title">{{ report.title }}</h2>
+              <p class="ar-entry-summary">{{ report.summary }}</p>
+              <div class="ar-entry-meta">
+                <span><i class="bi bi-person me-1"></i>{{ authorName(report) }}</span>
+                <span><i class="bi bi-clock-history me-1"></i>Updated {{ report.updatedAt | date: 'd MMM yyyy' }}</span>
+              </div>
+            </div>
+            <div class="ar-entry-actions">
+              <a class="btn btn-sm btn-ar-open fw-semibold" [routerLink]="['/reports', report.id]">
+                <i class="bi bi-book me-1"></i> Open
+              </a>
+              <button
+                type="button"
+                class="btn btn-sm btn-ar-icon btn-ar-edit"
+                title="Edit entry"
+                aria-label="Edit entry"
+                (click)="openEdit(report)"
+              >
+                <i class="bi bi-pencil-square"></i>
+              </button>
+              <button
+                type="button"
+                class="btn btn-sm btn-ar-icon btn-ar-del"
+                title="Delete entry"
+                aria-label="Delete entry"
+                (click)="askDelete(report)"
+              >
+                <i class="bi bi-trash3"></i>
+              </button>
+            </div>
+          </article>
+        }
+      </div>
+    }
+  </div>
+</section>
+
+@if (formOpen()) {
+  <app-report-form [report]="editingReport()" (saved)="onSaved($event)" (closed)="closeForm()" />
+}
+@if (deleting(); as report) {
+  <app-report-delete [report]="report" (deleted)="onDeleted($event)" (closed)="closeDelete()" />
+}

@@ -1,0 +1,54 @@
+.trp-logo-row {
+  display: flex;
+  align-items: center;
+  gap: 1rem;
+  padding: 0.85rem;
+  border: 1.5px dashed #d9d4c2;
+  border-radius: 1.1rem;
+  background: #fbfaf5;
+}
+
+.trp-logo-preview {
+  width: 78px;
+  height: 78px;
+  border-radius: 1.1rem;
+  overflow: hidden;
+  flex-shrink: 0;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  background: #fff;
+  border: 2px solid #fff;
+  box-shadow: 0 0 0 1.5px var(--scout-orange), 0 8px 18px rgba(39, 50, 12, 0.14);
+}
+
+.trp-logo-preview img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.trp-logo-preview.default {
+  background: linear-gradient(150deg, #2b3610, #4d5d1d);
+  color: #ffb083;
+  font-size: 2rem;
+}
+
+.trp-logo-actions {
+  min-width: 0;
+  flex: 1;
+}
+
+.trp-logo-file {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  max-width: 100%;
+}
+
+@media (max-width: 575.98px) {
+  .trp-logo-row {
+    flex-direction: column;
+    align-items: flex-start;
+  }
+}

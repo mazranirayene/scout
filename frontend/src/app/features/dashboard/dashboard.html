@@ -1,0 +1,163 @@
+@if (auth.user(); as user) {
+  <section class="admin-section">
+    <div class="container">
+      <div class="admin-head">
+        <div>
+          <span class="admin-kicker"><i class="bi bi-grid-1x2-fill"></i> Dashboard</span>
+          <h1 class="admin-title">Welcome back, {{ user.firstName }}</h1>
+          <p class="admin-sub">
+            You are signed in as <strong>{{ auth.rolesLabel(user.roles) }}</strong>. Use the sidebar to navigate
+            through the platform and manage your account.
+          </p>
+        </div>
+        <span class="dash-date"><i class="bi bi-calendar3 me-2"></i>{{ today | date: 'EEEE d MMMM yyyy' }}</span>
+      </div>
+
+      @if (
+        auth.canManageUsers() ||
+        auth.canManageEquipment() ||
+        auth.canManageFinance() ||
+        auth.canManageReports() ||
+        auth.canManageTroops() ||
+        (auth.isTroopLeader() && troops.myTroops().length > 0) ||
+        troops.secretaryTroops().length > 0
+      ) {
+        <div class="row g-3 mb-3">
+          @if (auth.canManageUsers()) {
+            <div class="col-md-6 col-xl-4">
+              <a routerLink="/admin/users" class="dash-card h-100">
+                <span class="dash-ico"><i class="bi bi-people-fill"></i></span>
+                <span class="dash-card-body">
+                  <strong>Users management</strong>
+                  <span>Consult members, search, filter, change roles and activate or deactivate accounts.</span>
+                </span>
+                <i class="bi bi-arrow-right dash-go"></i>
+              </a>
+            </div>
+            <div class="col-md-6 col-xl-4">
+              <a routerLink="/admin/users/requests" class="dash-card h-100">
+                <span class="dash-ico orange"><i class="bi bi-person-check-fill"></i></span>
+                <span class="dash-card-body">
+                  <strong>Activation requests</strong>
+                  <span>Review new account requests and accept or refuse them with a reason.</span>
+                </span>
+                <i class="bi bi-arrow-right dash-go"></i>
+              </a>
+            </div>
+          }
+          @if (auth.canManageEquipment()) {
+            <div class="col-md-6 col-xl-4">
+              <a routerLink="/equipment" class="dash-card h-100">
+                <span class="dash-ico"><i class="bi bi-box-seam-fill"></i></span>
+                <span class="dash-card-body">
+                  <strong>Equipment management</strong>
+                  <span>Track tents and equipment: availability, items in use, in maintenance or broken.</span>
+                </span>
+                <i class="bi bi-arrow-right dash-go"></i>
+              </a>
+            </div>
+          }
+          @if (auth.canManageFinance()) {
+            <div class="col-md-6 col-xl-4">
+              <a routerLink="/finance" class="dash-card h-100">
+                <span class="dash-ico orange"><i class="bi bi-cash-coin"></i></span>
+                <span class="dash-card-body">
+                  <strong>Finance management</strong>
+                  <span>Track income and expenses, view statistics and create financial reports.</span>
+                </span>
+                <i class="bi bi-arrow-right dash-go"></i>
+              </a>
+            </div>
+          }
+          @if (auth.canManageReports()) {
+            <div class="col-md-6 col-xl-4">
+              <a routerLink="/reports" class="dash-card h-100">
+                <span class="dash-ico"><i class="bi bi-journal-richtext"></i></span>
+                <span class="dash-card-body">
+                  <strong>Reports &amp; decisions</strong>
+                  <span>Camp reports, annual activity reports, great decisions, new rules and objectives.</span>
+                </span>
+                <i class="bi bi-arrow-right dash-go"></i>
+              </a>
+            </div>
+          }
+          @if (auth.canManageTroops()) {
+            <div class="col-md-6 col-xl-4">
+              <a routerLink="/troops" class="dash-card h-100">
+                <span class="dash-ico orange"><i class="bi bi-shield-fill"></i></span>
+                <span class="dash-card-body">
+                  <strong>Troop management</strong>
+                  <span>Create troops, assign their Troop Leader, manage Leaders and build the structure tree.</span>
+                </span>
+                <i class="bi bi-arrow-right dash-go"></i>
+              </a>
+            </div>
+          }
+          @if (auth.isTroopLeader()) {
+            @for (troop of troops.myTroops(); track troop.id) {
+              <div class="col-md-6 col-xl-4">
+                <a [routerLink]="['/troops', troop.id]" class="dash-card h-100">
+                  <span class="dash-ico orange"><i class="bi bi-shield-fill"></i></span>
+                  <span class="dash-card-body">
+                    <strong>{{ troop.name }}</strong>
+                    <span>Manage the leaders and the structure tree of your troop.</span>
+                  </span>
+                  <i class="bi bi-arrow-right dash-go"></i>
+                </a>
+              </div>
+            }
+          }
+          @for (troop of troops.secretaryTroops(); track troop.id) {
+            <div class="col-md-6 col-xl-4">
+              <a [routerLink]="['/troops', troop.id, 'reports']" class="dash-card h-100">
+                <span class="dash-ico"><i class="bi bi-journal-text"></i></span>
+                <span class="dash-card-body">
+                  <strong>{{ troop.name }} — reports</strong>
+                  <span>Write and manage the reports of your troop as its General Secretary.</span>
+                </span>
+                <i class="bi bi-arrow-right dash-go"></i>
+              </a>
+            </div>
+          }
+          <div class="col-md-6 col-xl-4">
+            <a routerLink="/profile" class="dash-card h-100">
+              <span class="dash-ico"><i class="bi bi-person-vcard"></i></span>
+              <span class="dash-card-body">
+                <strong>My profile</strong>
+                <span>Update your personal information, profile photo and password.</span>
+              </span>
+              <i class="bi bi-arrow-right dash-go"></i>
+            </a>
+          </div>
+        </div>
+      }
+
+      <div class="panel dash-empty">
+        <span class="dash-empty-icon"><i class="bi bi-stars"></i></span>
+        <h2 class="dash-empty-title">Your dashboard is ready</h2>
+        <p class="dash-empty-text">
+          @if (auth.canManageUsers()) {
+            Use the shortcuts above or the sidebar to manage the platform and its members.
+          } @else if (auth.canManageEquipment()) {
+            Use the shortcuts above or the sidebar to manage the association's equipment.
+          } @else if (auth.canManageFinance()) {
+            Use the shortcuts above or the sidebar to manage the association's finances.
+          } @else if (auth.canManageReports()) {
+            Use the shortcuts above or the sidebar to manage the association's official records.
+          } @else if (auth.canManageTroops()) {
+            Use the shortcuts above or the sidebar to manage the association's troops.
+          } @else if (auth.isTroopLeader()) {
+            Use the shortcuts above or the sidebar to manage the troops assigned to you.
+          } @else if (troops.secretaryTroops().length > 0) {
+            Use the shortcuts above or the sidebar to manage the reports of your troop.
+          } @else {
+            There is nothing to display here for now. New features and activities will appear on this page soon.
+          }
+        </p>
+        <a routerLink="/profile" class="btn btn-scout-orange px-4 fw-semibold">
+          <i class="bi bi-person me-2"></i>View my profile
+        </a>
+      </div>
+    </div>
+  </section>
+}

@@ -1,0 +1,108 @@
+.dash-date {
+  display: inline-flex;
+  align-items: center;
+  background: #fff;
+  border: 1px solid #eae5d8;
+  border-radius: 999px;
+  padding: 0.5rem 1rem;
+  font-size: 0.82rem;
+  font-weight: 500;
+  color: var(--scout-green);
+  white-space: nowrap;
+  box-shadow: 0 4px 14px rgba(39, 50, 12, 0.05);
+}
+
+.dash-card {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  background: #fff;
+  border: 1px solid #eae5d8;
+  border-radius: 1.15rem;
+  padding: 1.1rem 1.15rem;
+  color: var(--scout-ink);
+  box-shadow: 0 8px 22px rgba(54, 67, 18, 0.06);
+  transition: transform 0.2s ease, box-shadow 0.2s ease, border-color 0.2s ease;
+}
+
+.dash-card:hover {
+  transform: translateY(-3px);
+  border-color: #d9d2bf;
+  box-shadow: 0 14px 30px rgba(54, 67, 18, 0.12);
+  color: var(--scout-ink);
+}
+
+.dash-ico {
+  width: 48px;
+  height: 48px;
+  border-radius: 0.9rem;
+  background: var(--scout-green-soft);
+  color: var(--scout-green);
+  font-size: 1.3rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+}
+
+.dash-ico.orange {
+  background: var(--scout-orange-soft);
+  color: var(--scout-orange);
+}
+
+.dash-card-body {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.dash-card-body strong {
+  font-size: 0.95rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+}
+
+.dash-card-body span {
+  font-size: 0.8rem;
+  color: var(--scout-muted);
+  line-height: 1.4;
+}
+
+.dash-go {
+  margin-left: auto;
+  color: var(--scout-orange);
+  font-size: 0.95rem;
+  flex-shrink: 0;
+}
+
+.dash-empty {
+  text-align: center;
+  padding: 3rem 1.5rem;
+}
+
+.dash-empty-icon {
+  width: 72px;
+  height: 72px;
+  border-radius: 1.3rem;
+  background: linear-gradient(135deg, var(--scout-green-soft) 0%, var(--scout-orange-soft) 100%);
+  color: var(--scout-orange);
+  font-size: 2rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  margin-bottom: 1rem;
+}
+
+.dash-empty-title {
+  font-size: 1.35rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+  margin-bottom: 0.5rem;
+}
+
+.dash-empty-text {
+  color: var(--scout-muted);
+  font-size: 0.95rem;
+  max-width: 460px;
+  margin: 0 auto 1.4rem;
+}

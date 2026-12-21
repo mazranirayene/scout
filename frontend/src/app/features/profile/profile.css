@@ -1,0 +1,63 @@
+.profile-photo {
+  width: 132px;
+  height: 132px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 4px solid #fff;
+  box-shadow: 0 0 0 3px var(--scout-green-soft), 0 10px 24px rgba(39, 50, 12, 0.16);
+  background: #fff;
+  margin-bottom: 0.9rem;
+}
+
+.profile-fullname {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+}
+
+.photo-actions {
+  max-width: 240px;
+  margin: 0 auto;
+  padding: 0.7rem 0.6rem 0.6rem;
+  border: 1.5px dashed #d9d3c0;
+  border-radius: 1rem;
+  background: #fbfaf5;
+}
+
+.drop-hint {
+  margin-top: 0.45rem;
+  font-size: 0.76rem;
+  color: var(--scout-muted);
+}
+
+.photo-file {
+  max-width: 100%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.panel-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+}
+
+.panel-title i {
+  color: var(--scout-orange);
+}
+
+textarea.form-control {
+  resize: vertical;
+  min-height: 92px;
+}
+
+@media (max-width: 575.98px) {
+  .profile-photo {
+    width: 108px;
+    height: 108px;
+  }
+}

@@ -1,0 +1,194 @@
+<section class="admin-section">
+  <div class="container">
+    <a routerLink="/admin/users" class="back-link">
+      <i class="bi bi-arrow-left"></i> Back to users
+    </a>
+
+    <div class="admin-head">
+      <div>
+        <span class="admin-kicker"><i class="bi bi-person-check"></i> Administration</span>
+        <h1 class="admin-title">Activation requests</h1>
+        <p class="admin-sub">
+          New accounts waiting for approval. Check all the information, then accept the account to
+          activate it or refuse it with a mandatory reason that will be sent to the user.
+        </p>
+      </div>
+      <span class="count-pill">
+        <i class="bi bi-hourglass-split"></i>
+        {{ requests().length }} pending request{{ requests().length === 1 ? '' : 's' }}
+      </span>
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash" role="status">
+        <i class="bi bi-check-circle-fill"></i>
+        <span class="flex-grow-1">{{ successMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+      </div>
+    }
+    @if (errorMessage()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="errorMessage.set('')"></button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="panel text-center py-5">
+        <span class="spinner-border text-scout-green" aria-hidden="true"></span>
+        <p class="mt-3 mb-0 text-scout-muted">Loading activation requests...</p>
+      </div>
+    } @else if (requests().length === 0) {
+      <div class="panel empty-state">
+        <i class="bi bi-check2-circle"></i>
+        <h2 class="empty-title">No pending activation requests</h2>
+        <p class="mb-0">All new account requests have been processed. New requests will appear here automatically.</p>
+      </div>
+    } @else {
+      @for (req of requests(); track req.id) {
+        <article class="panel request-card mb-3">
+          <div class="d-flex flex-wrap align-items-start justify-content-between gap-3">
+            <div class="user-cell">
+              <img [src]="auth.photoUrl(req.photo)" [alt]="req.firstName + ' ' + req.lastName" class="request-avatar" />
+              <div>
+                <a class="request-name" [routerLink]="['/admin/users', req.id]">
+                  {{ req.firstName }} {{ req.lastName }}
+                </a>
+                <div class="request-meta">
+                  <span><i class="bi bi-envelope me-1"></i>{{ req.email }}</span>
+                  <span><i class="bi bi-clock me-1"></i>Requested {{ req.createdAt | date: 'dd MMM yyyy, HH:mm' }}</span>
+                </div>
+              </div>
+            </div>
+            <span class="badge-status status-pending"><i class="bi bi-circle-fill"></i>Pending</span>
+          </div>
+
+          <div class="request-grid">
+            <div class="req-item">
+              <span class="req-label">Phone</span>
+              <span class="req-value">{{ req.phone || '—' }}</span>
+            </div>
+            <div class="req-item">
+              <span class="req-label">Parent phone</span>
+              <span class="req-value">{{ req.parentPhone || '—' }}</span>
+            </div>
+            <div class="req-item">
+              <span class="req-label">Date of birth</span>
+              <span class="req-value">{{ req.dateOfBirth ? (req.dateOfBirth | date: 'dd MMM yyyy') : '—' }}</span>
+            </div>
+            <div class="req-item">
+              <span class="req-label">Gender</span>
+              <span class="req-value">{{ req.gender || '—' }}</span>
+            </div>
+            <div class="req-item">
+              <span class="req-label">Requested roles</span>
+              <span class="req-value">{{ auth.rolesLabel(req.roles) }}</span>
+            </div>
+            <div class="req-item">
+              <span class="req-label">Birth certificate</span>
+              @if (req.birthCertificate) {
+                <a [href]="auth.fileUrl(req.birthCertificate)" target="_blank" rel="noopener" class="req-link">
+                  <i class="bi bi-file-earmark-pdf me-1"></i>Open PDF
+                </a>
+              } @else {
+                <span class="req-value">Not provided</span>
+              }
+            </div>
+            @if (req.healthNotes) {
+              <div class="req-item req-item-full">
+                <span class="req-label">Health notes &amp; important remarks</span>
+                <span class="req-value">{{ req.healthNotes }}</span>
+              </div>
+            }
+          </div>
+
+          <div class="request-actions">
+            <a class="btn btn-outline-scout-green btn-sm px-3 fw-semibold" [routerLink]="['/admin/users', req.id]">
+              <i class="bi bi-eye me-1"></i>View full profile
+            </a>
+            <div class="d-flex flex-wrap gap-2">
+              <button
+                type="button"
+                class="btn btn-scout-danger btn-sm px-3"
+                [disabled]="busyId() === req.id"
+                (click)="openReject(req)"
+              >
+                <i class="bi bi-x-lg me-1"></i>Refuse
+              </button>
+              <button
+                type="button"
+                class="btn btn-scout-green btn-sm px-3 fw-semibold"
+                [disabled]="busyId() === req.id"
+                (click)="approve(req)"
+              >
+                @if (busyId() === req.id) {
+                  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                } @else {
+                  <i class="bi bi-check2-circle me-1"></i>
+                }
+                Accept &amp; activate
+              </button>
+            </div>
+          </div>
+        </article>
+      }
+    }
+  </div>
+</section>
+
+@if (rejectingUser(); as target) {
+  <div class="reject-overlay" role="presentation" (click)="closeReject()">
+    <div
+      class="reject-modal panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="reject-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="stat-ico red"><i class="bi bi-x-octagon"></i></span>
+        <div>
+          <h2 id="reject-title" class="reject-title">Refuse account request</h2>
+          <p class="reject-text mb-0">
+            You are about to refuse the request of
+            <strong>{{ target.firstName }} {{ target.lastName }}</strong>. The reason is
+            <strong>mandatory</strong> and will be sent to the user.
+          </p>
+        </div>
+      </div>
+
+      <label for="reject-reason" class="form-label small fw-semibold">
+        Reason for refusal <span class="text-scout-orange">*</span>
+      </label>
+      <textarea
+        id="reject-reason"
+        class="form-control"
+        [class.is-invalid]="!!rejectError()"
+        rows="4"
+        maxlength="500"
+        placeholder="Explain clearly why this account cannot be activated..."
+        [value]="rejectReason()"
+        (input)="onReasonInput($event)"
+      ></textarea>
+      <div class="d-flex justify-content-between align-items-start gap-2 mt-1">
+        <span class="small text-danger">{{ rejectError() }}</span>
+        <span class="small text-scout-muted text-nowrap">{{ rejectReason().length }}/500</span>
+      </div>
+
+      <div class="d-flex justify-content-end gap-2 mt-3">
+        <button type="button" class="btn btn-outline-scout-green px-3 fw-semibold" [disabled]="rejecting()" (click)="closeReject()">
+          Cancel
+        </button>
+        <button type="button" class="btn btn-scout-danger px-3" [disabled]="rejecting()" (click)="confirmReject()">
+          @if (rejecting()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-send me-1"></i>
+          }
+          Confirm refusal
+        </button>
+      </div>
+    </div>
+  </div>
+}

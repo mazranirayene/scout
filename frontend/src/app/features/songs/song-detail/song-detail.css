@@ -1,0 +1,186 @@
+.panel-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+  margin-bottom: 1rem;
+  display: flex;
+  align-items: center;
+}
+
+.panel-title i {
+  color: var(--scout-orange);
+}
+
+.song-lyrics {
+  white-space: pre-line;
+  text-align: center;
+  font-size: 1rem;
+  line-height: 1.95;
+  color: var(--scout-ink);
+  background:
+    linear-gradient(180deg, #fdfcf7, #faf8ef);
+  border: 1px solid #efe9da;
+  border-left: 4px solid var(--scout-orange);
+  border-radius: 0 0.9rem 0.9rem 0;
+  padding: 1.1rem 1.3rem;
+  overflow-wrap: anywhere;
+}
+
+.song-meta {
+  list-style: none;
+  margin: 0;
+  padding: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.song-meta li {
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.meta-lbl {
+  font-size: 0.7rem;
+  text-transform: uppercase;
+  letter-spacing: 0.07em;
+  font-weight: 600;
+  color: #7a806c;
+}
+
+.meta-lbl i {
+  color: var(--scout-green);
+}
+
+.meta-value {
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--scout-green-deep);
+}
+
+.meta-author {
+  display: flex;
+  align-items: center;
+  gap: 0.55rem;
+}
+
+.meta-avatar {
+  width: 36px;
+  height: 36px;
+  border-radius: 50%;
+  object-fit: cover;
+  border: 2px solid #eef1e2;
+  background: #fff;
+  flex-shrink: 0;
+}
+
+.meta-author-name {
+  display: block;
+  font-size: 0.9rem;
+  font-weight: 600;
+  color: var(--scout-green-deep);
+  line-height: 1.25;
+}
+
+.meta-author-email {
+  display: block;
+  font-size: 0.74rem;
+  color: var(--scout-muted);
+  word-break: break-all;
+}
+
+.audio-chip {
+  display: inline-flex;
+  align-items: center;
+  align-self: flex-start;
+  padding: 0.3rem 0.65rem;
+  border-radius: 999px;
+  font-size: 0.72rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.audio-chip.yes {
+  background: #e8f2df;
+  color: #3d7a1f;
+}
+
+.audio-chip.no {
+  background: #f1efe7;
+  color: #7a806c;
+}
+
+.audio-field {
+  padding: 0.75rem;
+  border: 1.5px dashed #d9d3c0;
+  border-radius: 1rem;
+  background: #fbfaf5;
+}
+
+.song-audio {
+  width: 100%;
+  max-width: 100%;
+  height: 40px;
+}
+
+.audio-file {
+  word-break: break-all;
+}
+
+.audio-empty {
+  display: flex;
+  align-items: center;
+  gap: 0.5rem;
+  font-size: 0.86rem;
+  color: var(--scout-muted);
+  background: #faf8f1;
+  border: 1px dashed #e0dccd;
+  border-radius: 0.8rem;
+  padding: 0.75rem 0.9rem;
+}
+
+.audio-empty i {
+  font-size: 1.1rem;
+  color: var(--scout-green);
+}
+
+/* ---------- Edit / delete modals ---------- */
+.eq-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(27, 34, 10, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.eq-modal {
+  width: 100%;
+  max-width: 600px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  border-top: 4px solid var(--scout-orange);
+  box-shadow: 0 24px 60px rgba(20, 26, 8, 0.35);
+}
+
+.eq-modal-sm {
+  max-width: 460px;
+  border-top-color: #c9352c;
+}
+
+.modal-heading {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+  margin-bottom: 0.25rem;
+}
+
+.modal-text {
+  font-size: 0.88rem;
+  color: var(--scout-muted);
+  line-height: 1.45;
+}

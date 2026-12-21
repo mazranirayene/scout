@@ -1,0 +1,286 @@
+<section class="register-section">
+  <div class="container">
+    <div class="register-head text-center mx-auto">
+      <span class="head-badge"><i class="bi bi-person-plus me-1"></i> Membership</span>
+      <h1>Create your Scout account</h1>
+      <p>Join Djerba Ajim - Tunisian Scout Association. Fill in the form below — it only takes a few minutes.</p>
+    </div>
+
+    <div class="register-card mx-auto">
+      @if (errorMessage()) {
+        <div class="alert alert-danger d-flex align-items-start" role="alert">
+          <i class="bi bi-exclamation-triangle-fill me-2 mt-1"></i>
+          <span>{{ errorMessage() }}</span>
+        </div>
+      }
+
+      <form [formGroup]="registerForm" (ngSubmit)="onSubmit()" novalidate>
+        <!-- Personal information -->
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="heading-icon"><i class="bi bi-person-vcard"></i></span>
+            <span>
+              <span class="heading-title">Personal information</span>
+              <span class="heading-sub">Tell us who you are</span>
+            </span>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="reg-firstName" class="form-label">First name</label>
+              <div class="input-icon">
+                <i class="bi bi-person"></i>
+                <input id="reg-firstName" type="text" class="form-control" [class.is-invalid]="isInvalid('firstName')" formControlName="firstName" placeholder="e.g. Ahmed" autocomplete="given-name" />
+              </div>
+              @if (fieldError('firstName')) {
+                <div class="invalid-feedback d-block">{{ fieldError('firstName') }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="reg-lastName" class="form-label">Last name</label>
+              <div class="input-icon">
+                <i class="bi bi-person"></i>
+                <input id="reg-lastName" type="text" class="form-control" [class.is-invalid]="isInvalid('lastName')" formControlName="lastName" placeholder="e.g. Ben Ali" autocomplete="family-name" />
+              </div>
+              @if (fieldError('lastName')) {
+                <div class="invalid-feedback d-block">{{ fieldError('lastName') }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="reg-dateOfBirth" class="form-label">Date of birth</label>
+              <div class="input-icon">
+                <i class="bi bi-calendar-event"></i>
+                <input id="reg-dateOfBirth" type="date" class="form-control" [class.is-invalid]="isInvalid('dateOfBirth')" formControlName="dateOfBirth" [max]="maxDate" />
+              </div>
+              @if (fieldError('dateOfBirth')) {
+                <div class="invalid-feedback d-block">{{ fieldError('dateOfBirth') }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="reg-gender" class="form-label">Gender</label>
+              <div class="input-icon">
+                <i class="bi bi-gender-ambiguous"></i>
+                <select id="reg-gender" class="form-select" [class.is-invalid]="isInvalid('gender')" formControlName="gender">
+                  <option value="" disabled>Select your gender</option>
+                  <option value="Male">Male</option>
+                  <option value="Female">Female</option>
+                </select>
+              </div>
+              @if (fieldError('gender')) {
+                <div class="invalid-feedback d-block">{{ fieldError('gender') }}</div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Contact details -->
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="heading-icon heading-icon-orange"><i class="bi bi-telephone"></i></span>
+            <span>
+              <span class="heading-title">Contact details</span>
+              <span class="heading-sub">How we can reach you and your parent</span>
+            </span>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-12">
+              <label for="reg-email" class="form-label">Email address</label>
+              <div class="input-icon">
+                <i class="bi bi-envelope"></i>
+                <input id="reg-email" type="email" class="form-control" [class.is-invalid]="isInvalid('email')" formControlName="email" placeholder="you@example.com" autocomplete="email" />
+              </div>
+              @if (fieldError('email')) {
+                <div class="invalid-feedback d-block">{{ fieldError('email') }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="reg-phone" class="form-label">Phone number</label>
+              <div class="input-icon">
+                <i class="bi bi-phone"></i>
+                <input id="reg-phone" type="tel" class="form-control" [class.is-invalid]="isInvalid('phone')" formControlName="phone" placeholder="e.g. 22 123 456" autocomplete="tel" />
+              </div>
+              @if (fieldError('phone')) {
+                <div class="invalid-feedback d-block">{{ fieldError('phone') }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="reg-parentPhone" class="form-label">Parent phone number</label>
+              <div class="input-icon">
+                <i class="bi bi-telephone"></i>
+                <input id="reg-parentPhone" type="tel" class="form-control" [class.is-invalid]="isInvalid('parentPhone')" formControlName="parentPhone" placeholder="e.g. 98 123 456" />
+              </div>
+              @if (fieldError('parentPhone')) {
+                <div class="invalid-feedback d-block">{{ fieldError('parentPhone') }}</div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Account security -->
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="heading-icon"><i class="bi bi-shield-lock"></i></span>
+            <span>
+              <span class="heading-title">Account security</span>
+              <span class="heading-sub">Choose a password for your account</span>
+            </span>
+          </div>
+
+          <div class="row g-3">
+            <div class="col-md-6">
+              <label for="reg-password" class="form-label">Password</label>
+              <div class="input-icon">
+                <i class="bi bi-lock"></i>
+                <input id="reg-password" [type]="showPassword() ? 'text' : 'password'" class="form-control has-toggle" [class.is-invalid]="isInvalid('password')" formControlName="password" placeholder="At least 6 characters" autocomplete="new-password" />
+                <button type="button" class="toggle-password" (click)="togglePassword('password')" [attr.aria-label]="showPassword() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showPassword()">
+                  <i class="bi" [class.bi-eye]="!showPassword()" [class.bi-eye-slash]="showPassword()"></i>
+                </button>
+              </div>
+              @if (fieldError('password')) {
+                <div class="invalid-feedback d-block">{{ fieldError('password') }}</div>
+              }
+            </div>
+
+            <div class="col-md-6">
+              <label for="reg-confirmPassword" class="form-label">Confirm password</label>
+              <div class="input-icon">
+                <i class="bi bi-lock"></i>
+                <input id="reg-confirmPassword" [type]="showConfirmPassword() ? 'text' : 'password'" class="form-control has-toggle" [class.is-invalid]="isInvalid('confirmPassword')" formControlName="confirmPassword" placeholder="Repeat your password" autocomplete="new-password" />
+                <button type="button" class="toggle-password" (click)="togglePassword('confirmPassword')" [attr.aria-label]="showConfirmPassword() ? 'Hide password' : 'Show password'" [attr.aria-pressed]="showConfirmPassword()">
+                  <i class="bi" [class.bi-eye]="!showConfirmPassword()" [class.bi-eye-slash]="showConfirmPassword()"></i>
+                </button>
+              </div>
+              @if (fieldError('confirmPassword')) {
+                <div class="invalid-feedback d-block">{{ fieldError('confirmPassword') }}</div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <!-- Health & remarks -->
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="heading-icon heading-icon-orange"><i class="bi bi-heart-pulse"></i></span>
+            <span>
+              <span class="heading-title">Health &amp; remarks <span class="optional-tag">Optional</span></span>
+              <span class="heading-sub">Important information we should know about you</span>
+            </span>
+          </div>
+
+          <label for="reg-healthNotes" class="form-label">Health problems or other important remarks</label>
+          <textarea id="reg-healthNotes" class="form-control" rows="3" [class.is-invalid]="isInvalid('healthNotes')" formControlName="healthNotes" placeholder="e.g. Asthma, allergies, medication, special needs..."></textarea>
+          <div class="d-flex justify-content-between align-items-start">
+            @if (fieldError('healthNotes')) {
+              <div class="invalid-feedback d-block">{{ fieldError('healthNotes') }}</div>
+            } @else {
+              <span class="form-hint">Leave empty if you have nothing to mention.</span>
+            }
+            <span class="form-hint ms-auto">{{ registerForm.controls.healthNotes.value.length }}/500</span>
+          </div>
+        </div>
+
+        <!-- Photo & birth certificate -->
+        <div class="form-section">
+          <div class="section-heading">
+            <span class="heading-icon"><i class="bi bi-cloud-arrow-up"></i></span>
+            <span>
+              <span class="heading-title">Photo &amp; birth certificate</span>
+              <span class="heading-sub">Complete your member file</span>
+            </span>
+          </div>
+
+          <div class="row g-4">
+            <div class="col-lg-6">
+              <label class="form-label">Profile photo <span class="optional-tag">Optional</span></label>
+              <div
+                class="upload-card file-drop-zone h-100"
+                appFileDrop
+                [appFileDropInput]="photoInput"
+              >
+                <img [src]="photoPreview() || defaultAvatar" alt="Profile photo preview" class="photo-preview" />
+                <div class="flex-grow-1">
+                  <input #photoInput id="photo" type="file" class="d-none" accept="image/jpeg,image/png,image/webp,image/gif" (change)="onPhotoSelected($event)" />
+                  <div class="d-flex flex-wrap gap-2">
+                    <label for="photo" class="btn btn-sm btn-outline-scout-green mb-0">
+                      <i class="bi bi-upload me-1"></i>{{ photoName() ? 'Change photo' : 'Choose photo' }}
+                    </label>
+                    @if (photoName()) {
+                      <button type="button" class="btn btn-sm btn-outline-secondary" (click)="removePhoto(photoInput)">
+                        <i class="bi bi-x-lg me-1"></i>Remove
+                      </button>
+                    }
+                  </div>
+                  @if (photoName()) {
+                    <p class="file-name mt-2 mb-0"><i class="bi bi-image me-1"></i>{{ photoName() }}</p>
+                  }
+                  @if (photoError()) {
+                    <div class="invalid-feedback d-block">{{ photoError() }}</div>
+                  }
+                  <p class="form-hint mt-2 mb-0">
+                    Drag &amp; drop an image on this card or click Choose photo. JPG, PNG, WEBP or GIF &middot; max 5 MB.
+                    Without a photo, a default Scout avatar is used.
+                  </p>
+                </div>
+              </div>
+            </div>
+
+            <div class="col-lg-6">
+              <label class="form-label">Birth certificate <span class="required-tag">Required &middot; PDF</span></label>
+              <input #certInput id="birthCertificate" type="file" class="d-none" accept="application/pdf,.pdf" (change)="onCertificateSelected($event)" />
+              <label
+                for="birthCertificate"
+                class="cert-drop file-drop-zone"
+                appFileDrop
+                [appFileDropInput]="certInput"
+                [class.cert-selected]="certificateName()"
+                [class.cert-invalid]="certificateError()"
+              >
+                <i class="bi bi-file-earmark-pdf"></i>
+                @if (certificateName()) {
+                  <span class="cert-text">
+                    <span class="fw-semibold">{{ certificateName() }}</span>
+                    <span class="d-block small">{{ certificateSize() }} &middot; click to change</span>
+                  </span>
+                } @else {
+                  <span class="cert-text">
+                    <span class="fw-semibold">Upload your birth certificate</span>
+                    <span class="d-block small">Click to browse or drag &amp; drop &middot; PDF only &middot; max 10 MB</span>
+                  </span>
+                }
+              </label>
+              @if (certificateName()) {
+                <button type="button" class="btn btn-sm btn-link text-danger p-0 mt-1" (click)="removeCertificate(certInput)">
+                  <i class="bi bi-x-lg me-1"></i>Remove file
+                </button>
+              }
+              @if (certificateError()) {
+                <div class="invalid-feedback d-block">{{ certificateError() }}</div>
+              }
+            </div>
+          </div>
+        </div>
+
+        <div class="submit-area">
+          <button type="submit" class="btn btn-scout-orange btn-lg w-100 py-3" [disabled]="loading()">
+            @if (loading()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+              Creating your account...
+            } @else {
+              <i class="bi bi-check2-circle me-2"></i>Create my account
+            }
+          </button>
+          <p class="text-center mt-3 mb-0 auth-switch">
+            Already have an account?
+            <a routerLink="/login" class="fw-semibold text-scout-orange">Sign in</a>
+          </p>
+        </div>
+      </form>
+    </div>
+  </div>
+</section>

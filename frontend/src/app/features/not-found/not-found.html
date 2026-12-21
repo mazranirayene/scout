@@ -1,0 +1,36 @@
+<section class="nf-section">
+  <div class="nf-card">
+    <img src="images/scout-logo.jpg" alt="Djerba Ajim - Tunisian Scout Association logo" class="nf-logo" />
+    <div class="nf-code" aria-hidden="true">404</div>
+    <h1 class="nf-title">Oops! Page not found</h1>
+    <p class="nf-text">
+      The page you are looking for does not exist, has been moved or the address was mistyped.
+      Let's get you back on the right path.
+    </p>
+
+    <div class="nf-actions">
+      @if (auth.isLoggedIn() && auth.isActive()) {
+        <a routerLink="/dashboard" class="btn btn-scout-orange px-4 fw-semibold">
+          <i class="bi bi-speedometer2 me-2"></i>Go to dashboard
+        </a>
+        <a routerLink="/profile" class="btn btn-outline-scout-green px-4 fw-semibold">
+          <i class="bi bi-person-circle me-2"></i>My profile
+        </a>
+      } @else {
+        <a routerLink="/" class="btn btn-scout-orange px-4 fw-semibold">
+          <i class="bi bi-house-door me-2"></i>Back to home
+        </a>
+        @if (!auth.isLoggedIn()) {
+          <a routerLink="/login" class="btn btn-outline-scout-green px-4 fw-semibold">
+            <i class="bi bi-box-arrow-in-right me-2"></i>Sign in
+          </a>
+        }
+      }
+    </div>
+
+    <div class="nf-badge">
+      <i class="bi bi-compass"></i>
+      Djerba Ajim &middot; Tunisian Scout Association
+    </div>
+  </div>
+</section>

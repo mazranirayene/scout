@@ -1,0 +1,159 @@
+.panel-title {
+  font-size: 1.02rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+  display: flex;
+  align-items: center;
+}
+
+.panel-title i {
+  color: var(--scout-orange);
+}
+
+.equipment-link {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.7rem;
+  font-weight: 600;
+  font-size: 0.94rem;
+  color: var(--scout-green-deep);
+  text-decoration: none;
+}
+
+.equipment-link:hover {
+  color: var(--scout-orange);
+}
+
+.equipment-ico {
+  width: 42px;
+  height: 42px;
+  border-radius: 0.8rem;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.15rem;
+  background: var(--scout-orange-soft);
+  color: var(--scout-orange-dark);
+  border: 1px solid rgba(242, 106, 33, 0.22);
+  flex-shrink: 0;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.equipment-link:hover .equipment-ico {
+  background: var(--scout-orange);
+  color: #fff;
+}
+
+.equipment-go {
+  font-size: 0.72rem;
+  color: var(--scout-muted);
+}
+
+.equipment-link:hover .equipment-go {
+  color: var(--scout-orange);
+}
+
+.count-chip {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  min-width: 2.2rem;
+  padding: 0.28rem 0.62rem;
+  border-radius: 0.6rem;
+  font-size: 0.84rem;
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.chip-total {
+  background: #f3f1e8;
+  color: var(--scout-green-deep);
+}
+
+.chip-broken {
+  background: #fde8e6;
+  color: #b02a21;
+}
+
+.chip-maintenance {
+  background: #fdf0dd;
+  color: #b45a0a;
+}
+
+.chip-inuse {
+  background: var(--scout-orange-soft);
+  color: var(--scout-orange-dark);
+}
+
+.chip-available {
+  background: #e8f2df;
+  color: #3d7a1f;
+}
+
+.btn-edit {
+  background: #eef5e4;
+  border-color: #cbdcae;
+  color: #3f651d;
+}
+
+.btn-edit:hover {
+  background: #e1efd0;
+  color: #345418;
+}
+
+.btn-delete {
+  background: #fff4ef;
+  border-color: #f6c9b4;
+  color: #b5450e;
+}
+
+.btn-delete:hover {
+  background: #fde5d8;
+  color: #9a3a0b;
+}
+
+@media (max-width: 767.98px) {
+  .eq-list-table {
+    min-width: 780px;
+  }
+}
+
+/* ---------- Add equipment type modal ---------- */
+.eq-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1050;
+  background: rgba(27, 34, 10, 0.55);
+  backdrop-filter: blur(2px);
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 1rem;
+}
+
+.eq-modal {
+  width: 100%;
+  max-width: 520px;
+  max-height: calc(100vh - 2rem);
+  overflow-y: auto;
+  border-top: 4px solid var(--scout-orange);
+  box-shadow: 0 24px 60px rgba(20, 26, 8, 0.35);
+}
+
+.eq-modal-sm {
+  max-width: 460px;
+  border-top-color: #c9352c;
+}
+
+.modal-heading {
+  font-size: 1.15rem;
+  font-weight: 700;
+  color: var(--scout-green-deep);
+  margin-bottom: 0.25rem;
+}
+
+.modal-text {
+  font-size: 0.88rem;
+  color: var(--scout-muted);
+  line-height: 1.45;
+}

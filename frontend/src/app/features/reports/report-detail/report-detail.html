@@ -1,0 +1,130 @@
+<section class="ard-page">
+  <div class="container">
+    <div class="ard-toolbar no-print">
+      <a routerLink="/reports" class="ard-back">
+        <i class="bi bi-arrow-left me-1"></i> Back to reports
+      </a>
+      @if (report(); as r) {
+        <div class="ard-toolbar-actions">
+          <button type="button" id="ard-edit" class="btn btn-sm btn-ard-outline" (click)="openEdit()">
+            <i class="bi bi-pencil-square me-1"></i> Edit
+          </button>
+          <button type="button" id="ard-delete" class="btn btn-sm btn-ard-danger" (click)="openDelete()">
+            <i class="bi bi-trash3 me-1"></i> Delete
+          </button>
+          <button type="button" id="ard-export" class="btn btn-sm btn-scout-orange fw-semibold" (click)="exportPdf()">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash no-print" role="alert">
+        <i class="bi bi-check-circle-fill me-2"></i>{{ successMessage() }}
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="ard-loading no-print">
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        Loading entry…
+      </div>
+    } @else if (loadError() && !report()) {
+      <div class="ard-missing no-print">
+        <span class="ard-missing-ico"><i class="bi bi-journal-x"></i></span>
+        <h2>Entry not available</h2>
+        <p>{{ loadError() }}</p>
+        <a routerLink="/reports" class="btn btn-sm btn-scout-orange fw-semibold">
+          <i class="bi bi-arrow-left me-1"></i> Back to reports
+        </a>
+      </div>
+    } @else if (report(); as r) {
+      <article class="ard-sheet" [attr.data-cat]="r.category" [attr.aria-label]="meta().label + ': ' + r.title">
+        <!-- Letterhead -->
+        <header class="ard-letterhead">
+          <div class="ard-brand">
+            <img src="images/scout-logo.jpg" alt="Djerba Ajim scout logo" class="ard-logo" />
+            <div>
+              <strong class="ard-assoc">Djerba Ajim</strong>
+              <span class="ard-assoc-sub">Tunisian Scout Association · Official records</span>
+            </div>
+          </div>
+          <div class="ard-stamp">
+            <span class="ard-stamp-cat"><i [class]="'bi ' + meta().icon"></i> {{ meta().label }}</span>
+            <span class="ard-stamp-year">Year {{ r.year }}</span>
+          </div>
+        </header>
+
+        <!-- Title -->
+        <div class="ard-title-block">
+          <div class="ard-title-row">
+            <h1 class="ard-title">{{ r.title }}</h1>
+            <span class="ard-status" [class.draft]="r.status === 'draft'">{{ statusLabel() }}</span>
+          </div>
+          <p class="ard-lead">{{ r.summary }}</p>
+        </div>
+
+        <!-- Meta -->
+        <dl class="ard-meta">
+          <div>
+            <dt>Category</dt>
+            <dd>{{ meta().label }}</dd>
+          </div>
+          <div>
+            <dt>Year</dt>
+            <dd>{{ r.year }}</dd>
+          </div>
+          <div>
+            <dt>Reference</dt>
+            <dd class="ard-ref">{{ reference() }}</dd>
+          </div>
+          <div>
+            <dt>Prepared by</dt>
+            <dd>{{ authorName() }}</dd>
+          </div>
+          <div>
+            <dt>Created</dt>
+            <dd>{{ r.createdAt | date: 'd MMM yyyy' }}</dd>
+          </div>
+          <div>
+            <dt>Last update</dt>
+            <dd>{{ r.updatedAt | date: 'd MMM yyyy' }}</dd>
+          </div>
+        </dl>
+
+        <!-- Body -->
+        <div class="ard-content">
+          @for (paragraph of paragraphs(); track $index) {
+            <p>{{ paragraph }}</p>
+          }
+        </div>
+
+        <!-- Signatures -->
+        <footer class="ard-sign">
+          <div class="ard-sign-block">
+            <span class="ard-sign-lbl">Prepared by</span>
+            <strong>{{ authorName() }}</strong>
+            <span class="ard-sign-line"></span>
+          </div>
+          <div class="ard-sign-block">
+            <span class="ard-sign-lbl">Scout Group Leader</span>
+            <strong>&nbsp;</strong>
+            <span class="ard-sign-line"></span>
+          </div>
+        </footer>
+
+        <p class="ard-foot">
+          Djerba Ajim - Tunisian Scout Association · {{ meta().label }} · Year {{ r.year }} · {{ reference() }}
+        </p>
+      </article>
+    }
+  </div>
+</section>
+
+@if (editOpen() && report(); as r) {
+  <app-report-form [report]="r" (saved)="onSaved($event)" (closed)="closeEdit()" />
+}
+@if (deleteOpen() && report(); as r) {
+  <app-report-delete [report]="r" (deleted)="onDeleted($event)" (closed)="closeDelete()" />
+}

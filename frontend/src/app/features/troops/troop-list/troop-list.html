@@ -1,0 +1,237 @@
+<section class="trp-page">
+  <div class="container">
+    <header class="trp-hero">
+      <div class="trp-hero-copy">
+        <span class="trp-kicker"><i class="bi bi-shield-fill"></i> Troop directory</span>
+        <h1 class="trp-title">Troops</h1>
+        <p class="trp-sub">
+          Create the association's troops, choose a Troop Leader for each one, then open a troop to add its
+          Leaders and build its structure tree.
+        </p>
+        <button type="button" id="trp-new" class="btn btn-scout-orange fw-semibold px-4" (click)="openCreate()">
+          <i class="bi bi-plus-lg me-2"></i>New troop
+        </button>
+      </div>
+      <div class="trp-hero-stats" aria-label="Troops summary">
+        <div class="trp-hstat">
+          <span class="trp-hstat-ico"><i class="bi bi-shield-fill"></i></span>
+          <span class="trp-hstat-num">{{ totals().troops }}</span>
+          <span class="trp-hstat-lbl">Troops</span>
+        </div>
+        <div class="trp-hstat">
+          <span class="trp-hstat-ico"><i class="bi bi-person-badge-fill"></i></span>
+          <span class="trp-hstat-num">{{ totals().leaders }}</span>
+          <span class="trp-hstat-lbl">Leaders</span>
+        </div>
+        <div class="trp-hstat">
+          <span class="trp-hstat-ico"><i class="bi bi-diagram-3-fill"></i></span>
+          <span class="trp-hstat-num">{{ totals().assigned }}/{{ totals().slots }}</span>
+          <span class="trp-hstat-lbl">Places filled</span>
+        </div>
+      </div>
+    </header>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash" role="status">
+        <i class="bi bi-check-circle-fill"></i>
+        <span class="flex-grow-1">{{ successMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+      </div>
+    }
+    @if (errorMessage()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() }}</span>
+        <button type="button" class="btn btn-sm btn-outline-danger" (click)="load()">Retry</button>
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="trp-loading">
+        <span class="spinner-border text-scout-green" aria-hidden="true"></span>
+        <p>Loading troops...</p>
+      </div>
+    } @else if (troops().length === 0) {
+      <div class="trp-empty">
+        <span class="trp-empty-ico"><i class="bi bi-shield-fill"></i></span>
+        <h2>No troops yet</h2>
+        <p>
+          The association has no troop for now. Create the first troop, assign its Troop Leader and start
+          organising its leaders.
+        </p>
+        <button type="button" id="trp-empty-new" class="btn btn-scout-orange fw-semibold px-4" (click)="openCreate()">
+          <i class="bi bi-plus-lg me-2"></i>Create the first troop
+        </button>
+      </div>
+    } @else {
+      <div class="trp-toolbar">
+        <div class="trp-search">
+          <i class="bi bi-search"></i>
+          <input
+            id="trp-search"
+            type="search"
+            placeholder="Search by troop or Troop Leader..."
+            aria-label="Search troops"
+            [value]="search()"
+            (input)="onSearchInput($event)"
+          />
+        </div>
+        <span class="trp-count">
+          {{ filtered().length }} troop{{ filtered().length === 1 ? '' : 's' }}
+          @if (search().trim()) {
+            &middot; filtered from {{ troops().length }}
+          }
+        </span>
+      </div>
+
+      @if (filtered().length === 0) {
+        <div class="trp-empty trp-empty-sm">
+          <span class="trp-empty-ico"><i class="bi bi-search"></i></span>
+          <h2>No troop matches your search</h2>
+          <p>Try another troop name or Troop Leader.</p>
+          <button type="button" class="btn btn-outline-scout-green fw-semibold px-3" (click)="clearSearch()">
+            <i class="bi bi-x-lg me-1"></i>Clear search
+          </button>
+        </div>
+      } @else {
+        <div class="trp-grid">
+          @for (troop of filtered(); track troop.id) {
+            <article class="trp-card" [attr.data-troop]="troop.name">
+              <a class="trp-card-main" [routerLink]="['/troops', troop.id]" [attr.aria-label]="'Open ' + troop.name">
+                <div class="trp-card-top">
+                  <span class="trp-card-logo">
+                    @if (troop.logo) {
+                      <img [src]="auth.fileUrl(troop.logo)" [alt]="troop.name + ' logo'" />
+                    } @else {
+                      <i class="bi bi-shield-fill"></i>
+                    }
+                  </span>
+                  <div class="trp-card-id">
+                    <h2 class="trp-card-name">{{ troop.name }}</h2>
+                    <span class="trp-card-date">
+                      <i class="bi bi-calendar3 me-1"></i>Founded {{ troop.foundedAt | date: 'MMM d, y' }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="trp-card-leader">
+                  <img
+                    [src]="auth.photoUrl(troop.troopLeader.photo)"
+                    [alt]="troop.troopLeader.firstName + ' ' + troop.troopLeader.lastName"
+                  />
+                  <div>
+                    <span class="trp-card-leader-role">Troop Leader</span>
+                    <span class="trp-card-leader-name">
+                      {{ troop.troopLeader.firstName }} {{ troop.troopLeader.lastName }}
+                    </span>
+                  </div>
+                </div>
+
+                <div class="trp-card-metrics">
+                  <span class="trp-metric"><i class="bi bi-people-fill"></i>{{ troop.maxMembers }} max members</span>
+                  <span class="trp-metric">
+                    <i class="bi bi-person-vcard-fill"></i>{{ troop.leadersCount }} leader{{ troop.leadersCount === 1 ? '' : 's' }}
+                  </span>
+                </div>
+
+                <div class="trp-card-progress">
+                  <div class="trp-progress-head">
+                    <span>Structure</span>
+                    <span>{{ troop.assignedPlaces }}/{{ troop.totalPlaces }} places filled</span>
+                  </div>
+                  <div class="trp-progress-track">
+                    <span class="trp-progress-fill" [style.width.%]="progressWidth(troop)"></span>
+                  </div>
+                </div>
+
+                <span class="trp-card-open">Open troop <i class="bi bi-arrow-right"></i></span>
+              </a>
+              <div class="trp-card-foot">
+                <button
+                  type="button"
+                  class="trp-icon-btn"
+                  [attr.data-edit]="troop.name"
+                  [title]="'Edit ' + troop.name"
+                  (click)="openEdit(troop)"
+                >
+                  <i class="bi bi-pencil-square"></i> Edit
+                </button>
+                <button
+                  type="button"
+                  class="trp-icon-btn danger"
+                  [attr.data-delete]="troop.name"
+                  [title]="'Delete ' + troop.name"
+                  (click)="openDelete(troop)"
+                >
+                  <i class="bi bi-trash3"></i> Delete
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>
+
+@if (formOpen()) {
+  <app-troop-form-modal
+    [troop]="editing()"
+    [leaderOptions]="leaderOptions()"
+    (saved)="onSaved($event)"
+    (closed)="closeForm()"
+  />
+}
+
+@if (deleting(); as target) {
+  <div class="trp-overlay" role="presentation" (click)="closeDelete()">
+    <div
+      class="trp-modal trp-modal-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trp-delete-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="trp-modal-ico red"><i class="bi bi-trash3"></i></span>
+        <div>
+          <h2 id="trp-delete-title" class="modal-heading">Delete troop</h2>
+          <p class="modal-text mb-0">
+            You are about to delete <strong>{{ target.name }}</strong> and its whole structure. The Troop
+            Leader and the Leaders will keep their accounts. This action cannot be undone.
+          </p>
+        </div>
+      </div>
+      @if (deleteError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ deleteError() }}</span>
+        </div>
+      }
+      <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+        <button
+          type="button"
+          class="btn btn-outline-scout-green px-3 fw-semibold"
+          [disabled]="deleteBusy()"
+          (click)="closeDelete()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          id="trp-confirm-delete"
+          class="btn btn-scout-danger px-3"
+          [disabled]="deleteBusy()"
+          (click)="confirmDelete()"
+        >
+          @if (deleteBusy()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-trash3 me-1"></i>
+          }
+          Delete troop
+        </button>
+      </div>
+    </div>
+  </div>
+}

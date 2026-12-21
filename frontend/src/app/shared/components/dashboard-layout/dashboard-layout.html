@@ -1,0 +1,151 @@
+<div class="app-shell">
+  <aside class="app-sidebar" [class.open]="sidebarOpen()" aria-label="Main navigation">
+    <div class="sidebar-brand">
+      <img src="images/scout-logo.jpg" alt="Djerba Ajim - Tunisian Scout Association logo" class="sidebar-logo" />
+      <span class="sidebar-brand-text">
+        <span class="sidebar-brand-name">Djerba Ajim</span>
+        <span class="sidebar-brand-sub">Scout Association</span>
+      </span>
+      <button type="button" class="sidebar-close d-lg-none" (click)="sidebarOpen.set(false)" aria-label="Close navigation">
+        <i class="bi bi-x-lg"></i>
+      </button>
+    </div>
+
+    @if (auth.user(); as user) {
+      <a class="sidebar-user" routerLink="/profile" title="View and edit my profile">
+        <img [src]="auth.photoUrl(user.photo)" [alt]="user.firstName + ' ' + user.lastName" class="sidebar-avatar" />
+        <span class="sidebar-user-meta">
+          <span class="sidebar-name">{{ user.firstName }} {{ user.lastName }}</span>
+          <span class="sidebar-role">{{ auth.rolesLabel(user.roles) }}</span>
+        </span>
+        <i class="bi bi-chevron-right sidebar-user-go"></i>
+      </a>
+    }
+
+    <nav class="sidebar-nav">
+      <span class="sidebar-label">Menu</span>
+      <a class="sidebar-link" routerLink="/dashboard" routerLinkActive="active">
+        <i class="bi bi-grid-1x2"></i> Dashboard
+      </a>
+      <a class="sidebar-link" routerLink="/profile" routerLinkActive="active">
+        <i class="bi bi-person"></i> My profile
+      </a>
+      <a class="sidebar-link" routerLink="/songs" routerLinkActive="active">
+        <i class="bi bi-music-note-beamed"></i> Songs
+      </a>
+
+      @if (auth.isTroopLeader() && troops.myTroops().length > 0) {
+        <span class="sidebar-label">My troops</span>
+        @for (troop of troops.myTroops(); track troop.id) {
+          <a
+            class="sidebar-link sidebar-troop-link"
+            [routerLink]="['/troops', troop.id]"
+            routerLinkActive="active"
+            [title]="'Manage ' + troop.name"
+          >
+            <i class="bi bi-shield-fill"></i>
+            <span class="sidebar-troop-name">{{ troop.name }}</span>
+          </a>
+        }
+      }
+
+      @if (troops.secretaryTroops().length > 0) {
+        <span class="sidebar-label">Troop reports</span>
+        @for (troop of troops.secretaryTroops(); track troop.id) {
+          <a
+            class="sidebar-link sidebar-troop-link"
+            [routerLink]="['/troops', troop.id, 'reports']"
+            routerLinkActive="active"
+            [title]="'Manage the reports of ' + troop.name"
+          >
+            <i class="bi bi-journal-text"></i>
+            <span class="sidebar-troop-name">{{ troop.name }}</span>
+          </a>
+        }
+      }
+
+      @if (auth.canManageTroops()) {
+        <span class="sidebar-label">Troops</span>
+        <a
+          class="sidebar-link"
+          routerLink="/troops"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          <i class="bi bi-shield"></i> Troop management
+        </a>
+      }
+
+      @if (auth.canManageUsers()) {
+        <span class="sidebar-label">Administration</span>
+        <a
+          class="sidebar-link"
+          routerLink="/admin/users"
+          routerLinkActive="active"
+          [routerLinkActiveOptions]="{ exact: true }"
+        >
+          <i class="bi bi-people"></i> Users management
+        </a>
+        <a class="sidebar-link" routerLink="/admin/users/requests" routerLinkActive="active">
+          <i class="bi bi-person-check"></i> Activation requests
+        </a>
+      }
+
+      @if (auth.canManageEquipment()) {
+        <span class="sidebar-label">Equipment</span>
+        <a class="sidebar-link" routerLink="/equipment" routerLinkActive="active">
+          <i class="bi bi-box-seam"></i> Equipment management
+        </a>
+      }
+
+      @if (auth.canManageFinance()) {
+        <span class="sidebar-label">Finance</span>
+        <a class="sidebar-link" routerLink="/finance" routerLinkActive="active">
+          <i class="bi bi-cash-coin"></i> Finance management
+        </a>
+      }
+
+      @if (auth.canManageReports()) {
+        <span class="sidebar-label">Association</span>
+        <a class="sidebar-link" routerLink="/reports" routerLinkActive="active">
+          <i class="bi bi-journal-richtext"></i> Reports &amp; decisions
+        </a>
+      }
+    </nav>
+
+    <div class="sidebar-foot">
+      <button type="button" class="sidebar-logout" (click)="logout()">
+        <i class="bi bi-box-arrow-right"></i> Log out
+      </button>
+    </div>
+  </aside>
+
+  @if (sidebarOpen()) {
+    <div class="sidebar-backdrop d-lg-none" (click)="sidebarOpen.set(false)" aria-hidden="true"></div>
+  }
+
+  <div class="app-main">
+    <header class="app-topbar d-lg-none">
+      <button type="button" class="menu-btn" (click)="sidebarOpen.set(true)" aria-label="Open navigation">
+        <i class="bi bi-list"></i>
+      </button>
+      <a class="topbar-brand" routerLink="/dashboard">
+        <img src="images/scout-logo.jpg" alt="Djerba Ajim logo" />
+        <span>Djerba Ajim</span>
+      </a>
+      @if (auth.user(); as user) {
+        <a class="topbar-user" routerLink="/profile" title="My profile">
+          <span class="topbar-user-meta d-none d-sm-block">
+            <span class="topbar-user-name">{{ user.firstName }} {{ user.lastName }}</span>
+            <span class="topbar-user-role">{{ auth.rolesLabel(user.roles) }}</span>
+          </span>
+          <img [src]="auth.photoUrl(user.photo)" [alt]="user.firstName + ' ' + user.lastName" />
+        </a>
+      }
+    </header>
+
+    <main class="app-content">
+      <router-outlet />
+    </main>
+  </div>
+</div>

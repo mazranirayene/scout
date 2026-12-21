@@ -1,0 +1,271 @@
+<section class="trpr-page">
+  <div class="container">
+    <a [routerLink]="backLink()" class="back-link">
+      <i class="bi bi-arrow-left"></i> {{ canManageTroop() ? 'Back to troop' : 'Back to dashboard' }}
+    </a>
+
+    @if (loading()) {
+      <div class="trpr-loading">
+        <span class="spinner-border text-scout-green" aria-hidden="true"></span>
+        <p>Loading troop reports...</p>
+      </div>
+    } @else if (!troop()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() || 'Troop not found.' }}</span>
+      </div>
+      <a [routerLink]="backLink()" class="btn btn-outline-scout-green px-3 fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>Go back
+      </a>
+    } @else {
+      @let t = troop()!;
+
+      <!-- Logbook banner -->
+      <header class="trpr-banner">
+        <span class="trpr-banner-stripe" aria-hidden="true"></span>
+        <div class="trpr-banner-main">
+          <span class="trpr-banner-logo">
+            @if (t.logo) {
+              <img [src]="auth.fileUrl(t.logo)" [alt]="t.name + ' logo'" />
+            } @else {
+              <i class="bi bi-journal-bookmark-fill"></i>
+            }
+          </span>
+          <div class="trpr-banner-text">
+            <span class="trpr-banner-kicker"><i class="bi bi-shield-fill"></i> Troop logbook</span>
+            <h1 class="trpr-banner-title">{{ t.name }}</h1>
+            <p class="trpr-banner-sub">
+              Reports of the troop, written and kept by its General Secretary.
+            </p>
+            <div class="trpr-banner-meta">
+              <span class="trpr-chip"><i class="bi bi-journals"></i> {{ summary().total }} report{{ summary().total === 1 ? '' : 's' }}</span>
+              <span class="trpr-chip"><i class="bi bi-patch-check-fill"></i> {{ summary().published }} published</span>
+              <span class="trpr-chip"><i class="bi bi-pencil-square"></i> {{ summary().drafts }} draft{{ summary().drafts === 1 ? '' : 's' }}</span>
+            </div>
+          </div>
+          <button type="button" id="trpr-new" class="btn btn-scout-orange fw-semibold px-3 trpr-banner-new" (click)="openCreate()">
+            <i class="bi bi-plus-lg me-1"></i> New report
+          </button>
+        </div>
+      </header>
+
+      <app-troop-nav [troopId]="t.id" active="reports" [showOverview]="canManageTroop()" />
+
+      @if (successMessage()) {
+        <div class="alert alert-success alert-flash" role="status">
+          <i class="bi bi-check-circle-fill"></i>
+          <span class="flex-grow-1">{{ successMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+        </div>
+      }
+
+      <!-- Counters -->
+      <div class="trpr-stats">
+        <div class="trpr-stat">
+          <span class="trpr-stat-ico green"><i class="bi bi-journals"></i></span>
+          <div class="trpr-stat-body">
+            <strong>{{ summary().total }}</strong>
+            <span>Reports in total</span>
+          </div>
+        </div>
+        <div class="trpr-stat">
+          <span class="trpr-stat-ico green"><i class="bi bi-patch-check-fill"></i></span>
+          <div class="trpr-stat-body">
+            <strong>{{ summary().published }}</strong>
+            <span>Published</span>
+          </div>
+        </div>
+        <div class="trpr-stat">
+          <span class="trpr-stat-ico orange"><i class="bi bi-pencil-square"></i></span>
+          <div class="trpr-stat-body">
+            <strong>{{ summary().drafts }}</strong>
+            <span>Draft{{ summary().drafts === 1 ? '' : 's' }}</span>
+          </div>
+        </div>
+        <div class="trpr-stat">
+          <span class="trpr-stat-ico orange"><i class="bi bi-calendar3"></i></span>
+          <div class="trpr-stat-body">
+            <strong>{{ latestYear() }}</strong>
+            <span>Latest year</span>
+          </div>
+        </div>
+      </div>
+
+      <!-- Filters -->
+      <div class="trpr-toolbar">
+        <div class="trpr-cats" role="group" aria-label="Filter by category">
+          <button
+            type="button"
+            class="trpr-cat"
+            data-cat="all"
+            [class.active]="activeCategory() === 'all'"
+            [attr.aria-pressed]="activeCategory() === 'all'"
+            (click)="activeCategory.set('all')"
+          >
+            <i class="bi bi-collection-fill"></i> All <span>{{ summary().total }}</span>
+          </button>
+          @for (cat of categories; track cat.value) {
+            <button
+              type="button"
+              class="trpr-cat"
+              [attr.data-cat]="cat.value"
+              [class.active]="activeCategory() === cat.value"
+              [attr.aria-pressed]="activeCategory() === cat.value"
+              (click)="activeCategory.set(cat.value)"
+            >
+              <i [class]="'bi ' + cat.icon"></i> {{ cat.plural }} <span>{{ categoryCount(cat.value) }}</span>
+            </button>
+          }
+        </div>
+        <div class="trpr-search">
+          <i class="bi bi-search"></i>
+          <input
+            id="trpr-search"
+            type="search"
+            class="form-control"
+            placeholder="Search a report…"
+            aria-label="Search troop reports"
+            [value]="search()"
+            (input)="search.set($any($event.target).value)"
+          />
+        </div>
+      </div>
+
+      @if (reports().length > 0) {
+        <p class="trpr-result">
+          Showing <strong>{{ filteredReports().length }}</strong> of <strong>{{ reports().length }}</strong>
+          {{ reports().length === 1 ? 'report' : 'reports' }}
+          @if (hasActiveFilters()) {
+            <button type="button" id="trpr-clear" class="trpr-clear" (click)="clearFilters()">
+              <i class="bi bi-x-circle me-1"></i>Clear filters
+            </button>
+          }
+        </p>
+      }
+
+      <!-- Report cards -->
+      @if (reports().length === 0) {
+        <div class="trpr-empty">
+          <span class="trpr-empty-ico"><i class="bi bi-journal-bookmark"></i></span>
+          <h2>No reports yet</h2>
+          <p>
+            This troop has no report for now. Create the first one: a camp report, an annual activity report,
+            a decision, a rule or an objective of {{ t.name }}.
+          </p>
+          <button type="button" id="trpr-empty-new" class="btn btn-sm btn-scout-orange fw-semibold" (click)="openCreate()">
+            <i class="bi bi-plus-lg me-1"></i> New report
+          </button>
+        </div>
+      } @else if (filteredReports().length === 0) {
+        <div class="trpr-empty">
+          <span class="trpr-empty-ico orange"><i class="bi bi-funnel"></i></span>
+          <h2>No reports match your filters</h2>
+          <p>Try another category or search term.</p>
+          <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="clearFilters()">
+            <i class="bi bi-x-circle me-1"></i> Clear filters
+          </button>
+        </div>
+      } @else {
+        <div class="trpr-grid">
+          @for (report of filteredReports(); track report.id) {
+            <article class="trpr-card" [attr.data-cat]="report.category" [attr.data-report]="report.title">
+              <span class="trpr-card-spine" aria-hidden="true"></span>
+              <div class="trpr-card-top">
+                <span class="trpr-tag"><i [class]="'bi ' + categoryIcon(report)"></i> {{ categoryLabel(report) }}</span>
+                <span class="trpr-status" [class.draft]="report.status === 'draft'">{{ statusLabel(report.status) }}</span>
+              </div>
+              <div class="trpr-card-head">
+                <h2 class="trpr-card-title">{{ report.title }}</h2>
+                <span class="trpr-year" [title]="'Year ' + report.year"><i class="bi bi-calendar3"></i>{{ report.year }}</span>
+              </div>
+              <p class="trpr-card-summary">{{ report.summary }}</p>
+              <div class="trpr-card-foot">
+                <span class="trpr-author">
+                  <span class="trpr-avatar">{{ initials(report) }}</span>
+                  <span class="trpr-author-name">{{ authorName(report) }}</span>
+                </span>
+                <span class="trpr-date"><i class="bi bi-clock-history me-1"></i>{{ report.updatedAt | date: 'd MMM yyyy' }}</span>
+              </div>
+              <div class="trpr-card-actions">
+                <button type="button" class="btn btn-sm trpr-read fw-semibold" [attr.data-read]="report.title" (click)="openView(report)">
+                  <i class="bi bi-book me-1"></i>Read
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm trpr-icon edit"
+                  [attr.data-edit]="report.title"
+                  title="Edit report"
+                  aria-label="Edit report"
+                  (click)="openEdit(report)"
+                >
+                  <i class="bi bi-pencil-square"></i>
+                </button>
+                <button
+                  type="button"
+                  class="btn btn-sm trpr-icon del"
+                  [attr.data-delete]="report.title"
+                  title="Delete report"
+                  aria-label="Delete report"
+                  (click)="askDelete(report)"
+                >
+                  <i class="bi bi-trash3"></i>
+                </button>
+              </div>
+            </article>
+          }
+        </div>
+      }
+    }
+  </div>
+</section>
+
+<!-- Read modal -->
+@if (viewing(); as report) {
+  <div class="trp-overlay" role="presentation" (click)="closeView()">
+    <div
+      class="trpr-sheet"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trpr-view-title"
+      [attr.data-cat]="report.category"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="trpr-sheet-head">
+        <span class="trpr-sheet-ico"><i [class]="'bi ' + categoryIcon(report)"></i></span>
+        <div class="trpr-sheet-meta">
+          <span class="trpr-tag">{{ categoryLabel(report) }}</span>
+          <span class="trpr-year"><i class="bi bi-calendar3"></i>{{ report.year }}</span>
+          <span class="trpr-status" [class.draft]="report.status === 'draft'">{{ statusLabel(report.status) }}</span>
+        </div>
+        <button type="button" id="trpr-view-close" class="trpr-sheet-close" aria-label="Close" (click)="closeView()">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <h2 id="trpr-view-title" class="trpr-sheet-title">{{ report.title }}</h2>
+      <p class="trpr-sheet-summary">{{ report.summary }}</p>
+      <div class="trpr-sheet-body">
+        @for (paragraph of paragraphs(report.content); track $index) {
+          <p>{{ paragraph }}</p>
+        }
+      </div>
+      <div class="trpr-sheet-foot">
+        <span><i class="bi bi-person me-1"></i>{{ authorName(report) }}</span>
+        <span><i class="bi bi-clock-history me-1"></i>Updated {{ report.updatedAt | date: 'd MMM yyyy, HH:mm' }}</span>
+        <button
+          type="button"
+          class="btn btn-sm btn-outline-scout-green fw-semibold ms-auto"
+          (click)="closeView(); openEdit(report)"
+        >
+          <i class="bi bi-pencil-square me-1"></i>Edit report
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+@if (formOpen()) {
+  <app-report-form [report]="editingReport()" [troopId]="troopId" (saved)="onSaved($event)" (closed)="closeForm()" />
+}
+@if (deleting(); as report) {
+  <app-report-delete [report]="report" [troopId]="troopId" (deleted)="onDeleted($event)" (closed)="closeDelete()" />
+}

@@ -1,0 +1,79 @@
+.trp-overlay {
+  position: fixed;
+  inset: 0;
+  z-index: 1060;
+  background: rgba(24, 30, 8, 0.58);
+  backdrop-filter: blur(3px);
+  display: flex;
+  align-items: flex-start;
+  justify-content: center;
+  padding: 5vh 1rem 2rem;
+  overflow-y: auto;
+}
+
+.trp-modal {
+  width: 100%;
+  max-width: 640px;
+  background: #fff;
+  border-radius: 1.4rem;
+  border: 1px solid #eae5d8;
+  box-shadow: 0 26px 64px rgba(24, 30, 8, 0.3);
+  padding: 1.4rem 1.5rem;
+  margin-bottom: 2rem;
+}
+
+.trp-modal-sm {
+  max-width: 480px;
+}
+
+.trp-modal-ico {
+  width: 44px;
+  height: 44px;
+  border-radius: 0.9rem;
+  background: var(--scout-green-soft);
+  color: var(--scout-green);
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  font-size: 1.2rem;
+  flex-shrink: 0;
+}
+
+.trp-modal-ico.orange {
+  background: var(--scout-orange-soft);
+  color: var(--scout-orange);
+}
+
+.trp-modal-ico.red {
+  background: #fdeceb;
+  color: #c9352c;
+}
+
+.modal-heading {
+  font-size: 1.14rem;
+  font-weight: 800;
+  color: var(--scout-green-deep);
+  margin: 0 0 0.15rem;
+}
+
+.modal-text {
+  font-size: 0.86rem;
+  color: var(--scout-muted);
+  line-height: 1.45;
+}
+
+.trp-modal .form-label {
+  font-size: 0.84rem;
+  font-weight: 600;
+}
+
+@media (max-width: 575.98px) {
+  .trp-overlay {
+    padding: 2.5vh 0.75rem 1.5rem;
+  }
+
+  .trp-modal {
+    padding: 1.1rem 1rem;
+    border-radius: 1.15rem;
+  }
+}

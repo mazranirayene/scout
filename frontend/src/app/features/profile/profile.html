@@ -1,0 +1,380 @@
+<section class="admin-section">
+  <div class="container">
+    <div class="admin-head">
+      <div>
+        <span class="admin-kicker"><i class="bi bi-person-circle"></i> My account</span>
+        <h1 class="admin-title">My profile</h1>
+        <p class="admin-sub">Manage your personal information, profile photo and password.</p>
+      </div>
+    </div>
+
+    @if (loading()) {
+      <div class="panel text-center py-5">
+        <span class="spinner-border text-scout-green" aria-hidden="true"></span>
+        <p class="mt-3 mb-0 text-scout-muted">Loading your profile...</p>
+      </div>
+    } @else {
+      @let u = auth.user();
+
+      @if (successMessage()) {
+        <div class="alert alert-success alert-flash" role="status">
+          <i class="bi bi-check-circle-fill"></i>
+          <span class="flex-grow-1">{{ successMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+        </div>
+      }
+      @if (errorMessage()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ errorMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="errorMessage.set('')"></button>
+        </div>
+      }
+
+      <div class="row g-3">
+        <div class="col-lg-4">
+          <div class="d-flex flex-column gap-3">
+            <div class="panel text-center">
+              <img [src]="currentPhoto()" [alt]="u ? u.firstName + ' ' + u.lastName : 'Profile photo'" class="profile-photo" />
+              <h2 class="profile-fullname mb-1">{{ u?.firstName }} {{ u?.lastName }}</h2>
+              <div class="d-flex flex-wrap justify-content-center gap-1 mb-3">
+                @for (role of u?.roles ?? []; track role) {
+                  <span class="badge-role">{{ auth.roleLabel(role) }}</span>
+                }
+              </div>
+
+              <div
+                class="photo-actions photo-drop file-drop-zone"
+                appFileDrop
+                [appFileDropInput]="profilePhotoInput"
+              >
+                <label for="profile-photo-input" class="btn btn-outline-scout-green w-100 fw-semibold mb-0">
+                  <i class="bi bi-camera me-2"></i>Change photo
+                </label>
+                <input
+                  #profilePhotoInput
+                  id="profile-photo-input"
+                  type="file"
+                  accept="image/*"
+                  class="visually-hidden"
+                  (change)="onPhotoSelected($event)"
+                />
+                <div class="drop-hint"><i class="bi bi-cloud-arrow-up me-1"></i>or drag &amp; drop an image here</div>
+                @if (photoName()) {
+                  <div class="photo-file small text-scout-muted mt-2"><i class="bi bi-image me-1"></i>{{ photoName() }}</div>
+                }
+                @if ((hasPendingPreview() || hasCustomPhoto()) && !removePhotoFlag()) {
+                  <button type="button" class="btn btn-link btn-sm text-scout-orange fw-semibold p-0 mt-1" (click)="removePhoto()">
+                    Remove photo
+                  </button>
+                }
+                @if (removePhotoFlag()) {
+                  <div class="small text-scout-muted mt-2">The default avatar will be used after saving.</div>
+                }
+              </div>
+              @if (photoError()) {
+                <div class="invalid-feedback d-block text-start mt-2">{{ photoError() }}</div>
+              }
+              <p class="form-hint mb-0 mt-3">JPG, PNG, WEBP or GIF &middot; maximum 5 MB</p>
+            </div>
+
+            <div class="panel">
+              <h2 class="panel-title"><i class="bi bi-shield-check me-2"></i>Account</h2>
+              <div class="d-flex flex-column gap-2 small">
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="text-scout-muted">Roles</span>
+                  <span class="fw-semibold text-end">{{ auth.rolesLabel(u?.roles) }}</span>
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="text-scout-muted">Account status</span>
+                  @if (u) {
+                    <span [class]="'badge-status status-' + u.status">
+                      <i class="bi bi-circle-fill"></i>{{ statusLabels[u.status] }}
+                    </span>
+                  }
+                </div>
+                <div class="d-flex justify-content-between align-items-center gap-2">
+                  <span class="text-scout-muted">Member since</span>
+                  <span class="fw-semibold">{{ u?.createdAt | date: 'dd MMM yyyy' }}</span>
+                </div>
+                <hr class="my-2" />
+                <p class="text-scout-muted mb-2">Your roles and account status are managed by the administration.</p>
+                @if (u?.birthCertificate) {
+                  <a
+                    [href]="auth.fileUrl(u?.birthCertificate)"
+                    target="_blank"
+                    rel="noopener"
+                    class="btn btn-outline-scout-green w-100 fw-semibold"
+                  >
+                    <i class="bi bi-file-earmark-pdf me-2"></i>Birth certificate (PDF)
+                  </a>
+                }
+              </div>
+            </div>
+          </div>
+        </div>
+
+        <div class="col-lg-8">
+          <div class="d-flex flex-column gap-3">
+            <div class="panel">
+              <h2 class="panel-title"><i class="bi bi-person-vcard me-2"></i>Personal information</h2>
+              <form [formGroup]="profileForm" (ngSubmit)="onSubmit()" novalidate>
+                <div class="row g-3">
+                  <div class="col-md-6">
+                    <label for="pf-firstname" class="form-label">First name</label>
+                    <input
+                      id="pf-firstname"
+                      type="text"
+                      class="form-control"
+                      [class.is-invalid]="isInvalid('firstName')"
+                      formControlName="firstName"
+                      autocomplete="given-name"
+                    />
+                    @if (isInvalid('firstName')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('firstName') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-lastname" class="form-label">Last name</label>
+                    <input
+                      id="pf-lastname"
+                      type="text"
+                      class="form-control"
+                      [class.is-invalid]="isInvalid('lastName')"
+                      formControlName="lastName"
+                      autocomplete="family-name"
+                    />
+                    @if (isInvalid('lastName')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('lastName') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-dob" class="form-label">Date of birth</label>
+                    <input
+                      id="pf-dob"
+                      type="date"
+                      class="form-control"
+                      [max]="maxDate"
+                      [class.is-invalid]="isInvalid('dateOfBirth')"
+                      formControlName="dateOfBirth"
+                    />
+                    @if (isInvalid('dateOfBirth')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('dateOfBirth') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-gender" class="form-label">Gender</label>
+                    <select
+                      id="pf-gender"
+                      class="form-select"
+                      [class.is-invalid]="isInvalid('gender')"
+                      formControlName="gender"
+                    >
+                      <option value="" disabled>Select gender</option>
+                      <option value="Male" [selected]="profileForm.controls.gender.value === 'Male'">Male</option>
+                      <option value="Female" [selected]="profileForm.controls.gender.value === 'Female'">Female</option>
+                    </select>
+                    @if (isInvalid('gender')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('gender') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-email" class="form-label">Email address</label>
+                    <input
+                      id="pf-email"
+                      type="email"
+                      class="form-control"
+                      [class.is-invalid]="isInvalid('email')"
+                      formControlName="email"
+                      autocomplete="email"
+                    />
+                    @if (isInvalid('email')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('email') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-phone" class="form-label">Phone number</label>
+                    <input
+                      id="pf-phone"
+                      type="tel"
+                      class="form-control"
+                      [class.is-invalid]="isInvalid('phone')"
+                      formControlName="phone"
+                      autocomplete="tel"
+                    />
+                    @if (isInvalid('phone')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('phone') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-parent-phone" class="form-label">Parent phone number</label>
+                    <input
+                      id="pf-parent-phone"
+                      type="tel"
+                      class="form-control"
+                      [class.is-invalid]="isInvalid('parentPhone')"
+                      formControlName="parentPhone"
+                    />
+                    @if (isInvalid('parentPhone')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('parentPhone') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-health" class="form-label">Health notes &amp; important remarks</label>
+                    <textarea
+                      id="pf-health"
+                      rows="3"
+                      class="form-control"
+                      [class.is-invalid]="isInvalid('healthNotes')"
+                      formControlName="healthNotes"
+                      placeholder="Allergies, medical conditions or any other important remark..."
+                    ></textarea>
+                    @if (isInvalid('healthNotes')) {
+                      <div class="invalid-feedback d-block">{{ fieldError('healthNotes') }}</div>
+                    }
+                  </div>
+                </div>
+
+                <div class="d-flex flex-wrap gap-2 justify-content-end mt-4">
+                  <button type="button" class="btn btn-outline-scout-green px-3 fw-semibold" [disabled]="saving()" (click)="resetForm()">
+                    <i class="bi bi-arrow-counterclockwise me-1"></i>Reset
+                  </button>
+                  <button type="submit" class="btn btn-scout-orange px-4 fw-semibold" [disabled]="saving()">
+                    @if (saving()) {
+                      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                      Saving...
+                    } @else {
+                      <i class="bi bi-check2-circle me-2"></i>Save changes
+                    }
+                  </button>
+                </div>
+              </form>
+            </div>
+
+            <div class="panel">
+              <h2 class="panel-title"><i class="bi bi-shield-lock me-2"></i>Change password</h2>
+
+              @if (passwordSuccess()) {
+                <div class="alert alert-success alert-flash" role="status">
+                  <i class="bi bi-check-circle-fill"></i>
+                  <span class="flex-grow-1">{{ passwordSuccess() }}</span>
+                  <button type="button" class="btn-close" aria-label="Close" (click)="passwordSuccess.set('')"></button>
+                </div>
+              }
+              @if (passwordError()) {
+                <div class="alert alert-danger alert-flash" role="alert">
+                  <i class="bi bi-exclamation-triangle-fill"></i>
+                  <span class="flex-grow-1">{{ passwordError() }}</span>
+                  <button type="button" class="btn-close" aria-label="Close" (click)="passwordError.set('')"></button>
+                </div>
+              }
+
+              <form [formGroup]="passwordForm" (ngSubmit)="onChangePassword()" novalidate>
+                <div class="row g-3">
+                  <div class="col-12">
+                    <label for="pf-current-password" class="form-label">Current password</label>
+                    <div class="input-icon">
+                      <i class="bi bi-lock"></i>
+                      <input
+                        id="pf-current-password"
+                        [type]="showCurrent() ? 'text' : 'password'"
+                        class="form-control has-toggle"
+                        [class.is-invalid]="isPasswordInvalid('currentPassword')"
+                        formControlName="currentPassword"
+                        placeholder="Enter your current password"
+                        autocomplete="current-password"
+                      />
+                      <button
+                        type="button"
+                        class="toggle-password"
+                        (click)="togglePassword('current')"
+                        [attr.aria-label]="showCurrent() ? 'Hide password' : 'Show password'"
+                      >
+                        <i class="bi" [class.bi-eye]="!showCurrent()" [class.bi-eye-slash]="showCurrent()"></i>
+                      </button>
+                    </div>
+                    @if (isPasswordInvalid('currentPassword')) {
+                      <div class="invalid-feedback d-block">{{ passwordFieldError('currentPassword') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-new-password" class="form-label">New password</label>
+                    <div class="input-icon">
+                      <i class="bi bi-key"></i>
+                      <input
+                        id="pf-new-password"
+                        [type]="showNew() ? 'text' : 'password'"
+                        class="form-control has-toggle"
+                        [class.is-invalid]="isPasswordInvalid('newPassword')"
+                        formControlName="newPassword"
+                        placeholder="At least 6 characters"
+                        autocomplete="new-password"
+                      />
+                      <button
+                        type="button"
+                        class="toggle-password"
+                        (click)="togglePassword('new')"
+                        [attr.aria-label]="showNew() ? 'Hide password' : 'Show password'"
+                      >
+                        <i class="bi" [class.bi-eye]="!showNew()" [class.bi-eye-slash]="showNew()"></i>
+                      </button>
+                    </div>
+                    @if (isPasswordInvalid('newPassword')) {
+                      <div class="invalid-feedback d-block">{{ passwordFieldError('newPassword') }}</div>
+                    }
+                  </div>
+
+                  <div class="col-md-6">
+                    <label for="pf-confirm-password" class="form-label">Confirm new password</label>
+                    <div class="input-icon">
+                      <i class="bi bi-key"></i>
+                      <input
+                        id="pf-confirm-password"
+                        [type]="showConfirm() ? 'text' : 'password'"
+                        class="form-control has-toggle"
+                        [class.is-invalid]="isPasswordInvalid('confirmPassword')"
+                        formControlName="confirmPassword"
+                        placeholder="Repeat the new password"
+                        autocomplete="new-password"
+                      />
+                      <button
+                        type="button"
+                        class="toggle-password"
+                        (click)="togglePassword('confirm')"
+                        [attr.aria-label]="showConfirm() ? 'Hide password' : 'Show password'"
+                      >
+                        <i class="bi" [class.bi-eye]="!showConfirm()" [class.bi-eye-slash]="showConfirm()"></i>
+                      </button>
+                    </div>
+                    @if (isPasswordInvalid('confirmPassword')) {
+                      <div class="invalid-feedback d-block">{{ passwordFieldError('confirmPassword') }}</div>
+                    }
+                  </div>
+                </div>
+
+                <div class="d-flex justify-content-end mt-4">
+                  <button type="submit" class="btn btn-scout-green px-4 fw-semibold" [disabled]="passwordSaving()">
+                    @if (passwordSaving()) {
+                      <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+                      Updating...
+                    } @else {
+                      <i class="bi bi-shield-lock me-2"></i>Update password
+                    }
+                  </button>
+                </div>
+              </form>
+            </div>
+          </div>
+        </div>
+      </div>
+    }
+  </div>
+</section>

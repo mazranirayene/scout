@@ -1,0 +1,10 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="240" height="180" viewBox="0 0 240 180" role="img" aria-label="Scout equipment">
+  <rect width="240" height="180" fill="#f7f4ec"/>
+  <circle cx="198" cy="38" r="20" fill="#fdeee4"/>
+  <path d="M0 150c40-12 80-14 120-8s80 10 120 4v34H0z" fill="#eef1e2"/>
+  <path d="M120 40 34 148h172z" fill="#4d5d1d" stroke="#364312" stroke-width="4" stroke-linejoin="round"/>
+  <path d="M120 40v108" stroke="#364312" stroke-width="4"/>
+  <path d="M120 92l46 56h-92z" fill="#f26a21"/>
+  <path d="M120 40v-16" stroke="#364312" stroke-width="4" stroke-linecap="round"/>
+  <path d="M120 24l26 8-26 9z" fill="#f26a21"/>
+</svg>

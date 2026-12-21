@@ -1,0 +1,172 @@
+<div class="trp-overlay" role="presentation" (click)="close()">
+  <div
+    class="trp-modal"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="trp-form-title"
+    (click)="$event.stopPropagation()"
+  >
+    <div class="d-flex align-items-start gap-3 mb-3">
+      <span class="trp-modal-ico orange"><i class="bi bi-shield-fill"></i></span>
+      <div>
+        <h2 id="trp-form-title" class="modal-heading">
+          {{ isEdit() ? 'Edit troop' : 'Create a troop' }}
+        </h2>
+        <p class="modal-text mb-0">
+          @if (isEdit()) {
+            Update the name, logo, creation date, maximum members or Troop Leader of this troop.
+          } @else {
+            Give the new troop a name, a logo, its creation date, its maximum number of members and its Troop Leader.
+          }
+        </p>
+      </div>
+      <button type="button" class="btn-close ms-auto" aria-label="Close" [disabled]="saving()" (click)="close()"></button>
+    </div>
+
+    @if (formError()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ formError() }}</span>
+      </div>
+    }
+
+    <form (submit)="onSubmit($event)" novalidate>
+      <div class="mb-3">
+        <label for="trp-name" class="form-label">Troop name <span class="text-scout-orange">*</span></label>
+        <input
+          id="trp-name"
+          type="text"
+          class="form-control"
+          [class.is-invalid]="!!errors()['name']"
+          maxlength="80"
+          placeholder="e.g. Al Fajr Troop"
+          [value]="name()"
+          (input)="onFieldInput('name', $event)"
+        />
+        @if (errors()['name']) {
+          <div class="invalid-feedback d-block">{{ errors()['name'] }}</div>
+        }
+      </div>
+
+      <div class="row g-3 mb-3">
+        <div class="col-sm-6">
+          <label for="trp-founded" class="form-label">Creation date <span class="text-scout-orange">*</span></label>
+          <input
+            id="trp-founded"
+            type="date"
+            class="form-control"
+            [class.is-invalid]="!!errors()['foundedAt']"
+            [max]="maxDate"
+            [value]="foundedAt()"
+            (input)="onFieldInput('foundedAt', $event)"
+          />
+          @if (errors()['foundedAt']) {
+            <div class="invalid-feedback d-block">{{ errors()['foundedAt'] }}</div>
+          }
+        </div>
+        <div class="col-sm-6">
+          <label for="trp-max" class="form-label">Maximum members <span class="text-scout-orange">*</span></label>
+          <input
+            id="trp-max"
+            type="number"
+            class="form-control"
+            [class.is-invalid]="!!errors()['maxMembers']"
+            min="1"
+            max="500"
+            step="1"
+            placeholder="e.g. 30"
+            [value]="maxMembers()"
+            (input)="onFieldInput('maxMembers', $event)"
+          />
+          @if (errors()['maxMembers']) {
+            <div class="invalid-feedback d-block">{{ errors()['maxMembers'] }}</div>
+          }
+        </div>
+      </div>
+
+      <div class="mb-3">
+        <label for="trp-leader" class="form-label">Troop Leader <span class="text-scout-orange">*</span></label>
+        <select
+          id="trp-leader"
+          class="form-select"
+          [class.is-invalid]="!!errors()['troopLeader']"
+          [disabled]="lockLeader()"
+          (change)="onFieldInput('troopLeader', $event)"
+        >
+          <option value="" [selected]="!troopLeader()">Select the Troop Leader</option>
+          @for (member of leaderChoices(); track member.id) {
+            <option [value]="member.id" [selected]="member.id === troopLeader()">
+              {{ member.firstName }} {{ member.lastName }} — {{ member.email }}
+            </option>
+          }
+        </select>
+        @if (leaderChoices().length === 0) {
+          <div class="form-hint mt-1">No active Troop Leader account is available. Ask a group leader to give the Troop Leader role to a member first.</div>
+        } @else if (lockLeader()) {
+          <div class="form-hint mt-1">Only Scout Group Leaders and Assistant Scout Group Leaders can reassign the Troop Leader.</div>
+        }
+        @if (errors()['troopLeader']) {
+          <div class="invalid-feedback d-block">{{ errors()['troopLeader'] }}</div>
+        }
+      </div>
+
+      <div class="mb-3">
+        <span class="form-label d-block">Logo</span>
+        <div class="trp-logo-row file-drop-zone" appFileDrop [appFileDropInput]="logoInput">
+          <span class="trp-logo-preview" [class.default]="showDefaultEmblem()">
+            @if (logoPreview(); as preview) {
+              <img [src]="preview" alt="Troop logo preview" />
+            } @else if (!showDefaultEmblem()) {
+              <img [src]="auth.fileUrl(existingLogo())" alt="Current troop logo" />
+            } @else {
+              <i class="bi bi-shield-fill"></i>
+            }
+          </span>
+          <div class="trp-logo-actions">
+            <div class="d-flex flex-wrap align-items-center gap-2">
+              <label for="trp-logo-input" class="btn btn-outline-scout-green btn-sm px-3 fw-semibold mb-0">
+                <i class="bi bi-image me-1"></i>{{ logoPreview() ? 'Change logo' : 'Choose logo' }}
+              </label>
+              <input
+                #logoInput
+                id="trp-logo-input"
+                type="file"
+                accept="image/*"
+                class="visually-hidden"
+                (change)="onLogoSelected($event)"
+              />
+              @if (logoPreview() || (existingLogo() && !removeLogo())) {
+                <button type="button" class="btn btn-link btn-sm text-scout-orange fw-semibold p-0" (click)="clearLogo()">
+                  Use default emblem
+                </button>
+              }
+            </div>
+            @if (logoName()) {
+              <div class="trp-logo-file small text-scout-muted mt-2">
+                <i class="bi bi-image me-1"></i>{{ logoName() }}
+              </div>
+            }
+            @if (logoError()) {
+              <div class="invalid-feedback d-block mt-2">{{ logoError() }}</div>
+            }
+            <div class="form-hint mt-2">Drag &amp; drop an image here or click Choose logo &middot; JPG, PNG, WEBP or GIF &middot; maximum 10 MB</div>
+          </div>
+        </div>
+      </div>
+
+      <div class="d-flex justify-content-end flex-wrap gap-2 mt-4">
+        <button type="button" class="btn btn-outline-scout-green px-3 fw-semibold" [disabled]="saving()" (click)="close()">
+          Cancel
+        </button>
+        <button type="submit" id="trp-submit" class="btn btn-scout-orange px-3 fw-semibold" [disabled]="saving()">
+          @if (saving()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-check2-circle me-1"></i>
+          }
+          {{ isEdit() ? 'Save changes' : 'Create troop' }}
+        </button>
+      </div>
+    </form>
+  </div>
+</div>

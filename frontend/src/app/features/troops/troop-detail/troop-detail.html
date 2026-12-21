@@ -1,0 +1,484 @@
+<section class="trp-detail-page">
+  <div class="container">
+    <a [routerLink]="backLink()" class="back-link">
+      <i class="bi bi-arrow-left"></i> {{ auth.canManageTroops() ? 'Back to troops' : 'Back to dashboard' }}
+    </a>
+
+    @if (loading()) {
+      <div class="trp-loading">
+        <span class="spinner-border text-scout-green" aria-hidden="true"></span>
+        <p>Loading troop...</p>
+      </div>
+    } @else if (!troop()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() || 'Troop not found.' }}</span>
+      </div>
+      <a [routerLink]="backLink()" class="btn btn-outline-scout-green px-3 fw-semibold">
+        <i class="bi bi-arrow-left me-1"></i>Go back
+      </a>
+    } @else {
+      @let t = troop()!;
+
+      <!-- Troop banner -->
+      <header class="trp-banner">
+        <div class="trp-banner-main">
+          <span class="trp-banner-logo">
+            @if (t.logo) {
+              <img [src]="auth.fileUrl(t.logo)" [alt]="t.name + ' logo'" />
+            } @else {
+              <i class="bi bi-shield-fill"></i>
+            }
+          </span>
+          <div class="trp-banner-text">
+            <span class="trp-banner-kicker"><i class="bi bi-shield-fill"></i> Troop</span>
+            <h1 class="trp-banner-title">{{ t.name }}</h1>
+            <div class="trp-banner-meta">
+              <span class="trp-meta-chip"><i class="bi bi-calendar3"></i> Founded {{ t.foundedAt | date: 'longDate' }}</span>
+              <span class="trp-meta-chip"><i class="bi bi-people-fill"></i> Max {{ t.maxMembers }} members</span>
+              <span class="trp-meta-chip">
+                <i class="bi bi-person-vcard-fill"></i> {{ t.leaders.length }} leader{{ t.leaders.length === 1 ? '' : 's' }}
+              </span>
+              <span class="trp-meta-chip"><i class="bi bi-diagram-3-fill"></i> {{ t.assignedPlaces }}/{{ t.totalPlaces }} places filled</span>
+            </div>
+          </div>
+          <button type="button" id="trp-edit" class="btn btn-scout-orange fw-semibold px-3 trp-banner-edit" (click)="openEdit()">
+            <i class="bi bi-pencil-square me-1"></i> Edit troop
+          </button>
+        </div>
+        <div class="trp-banner-leader">
+          <img
+            [src]="auth.photoUrl(t.troopLeader.photo)"
+            [alt]="t.troopLeader.firstName + ' ' + t.troopLeader.lastName"
+          />
+          <div>
+            <span class="trp-banner-leader-role"><i class="bi bi-star-fill me-1"></i>Troop Leader</span>
+            <span class="trp-banner-leader-name">{{ t.troopLeader.firstName }} {{ t.troopLeader.lastName }}</span>
+            <span class="trp-banner-leader-mail">{{ t.troopLeader.email }}</span>
+          </div>
+        </div>
+      </header>
+
+      <app-troop-nav [troopId]="t.id" active="overview" />
+
+      @if (successMessage()) {
+        <div class="alert alert-success alert-flash" role="status">
+          <i class="bi bi-check-circle-fill"></i>
+          <span class="flex-grow-1">{{ successMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+        </div>
+      }
+      @if (actionError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ actionError() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="actionError.set('')"></button>
+        </div>
+      }
+
+      <!-- Leaders list -->
+      <section class="trp-block">
+        <div class="trp-block-head">
+          <div>
+            <h2 class="trp-block-title">
+              <span class="trp-block-ico"><i class="bi bi-person-vcard-fill"></i></span> Troop leaders
+            </h2>
+            <p class="trp-block-sub">
+              Users with the Leader role who belong to this troop. Drag a card onto a place in the structure
+              below, or tap a card then tap a place.
+            </p>
+          </div>
+          <button type="button" id="trp-add-leader" class="btn btn-scout-green fw-semibold px-3" (click)="openAddLeader()">
+            <i class="bi bi-person-plus-fill me-2"></i>Add leader
+          </button>
+        </div>
+
+        @if (t.leaders.length === 0) {
+          <div class="trp-leaders-empty">
+            <span class="trp-leaders-empty-ico"><i class="bi bi-people"></i></span>
+            <strong>No leaders yet</strong>
+            <p>
+              Use &ldquo;Add leader&rdquo; to add users with the Leader role to this troop. Each added leader gets
+              a card right here.
+            </p>
+          </div>
+        } @else {
+          <div class="trp-leader-grid">
+            @for (leader of t.leaders; track leader.id) {
+              <article
+                class="trp-leader-card"
+                draggable="true"
+                [class.dragging]="draggingId() === leader.id"
+                [class.selected]="selectedId() === leader.id"
+                [attr.data-leader]="leader.firstName + ' ' + leader.lastName"
+                (dragstart)="onLeaderDragStart($event, leader)"
+                (dragend)="onLeaderDragEnd()"
+                (click)="toggleSelectLeader(leader)"
+              >
+                <span class="trp-leader-grip" aria-hidden="true"><i class="bi bi-grip-vertical"></i></span>
+                <img
+                  [src]="auth.photoUrl(leader.photo)"
+                  [alt]="leader.firstName + ' ' + leader.lastName"
+                  class="trp-leader-photo"
+                  draggable="false"
+                />
+                <div class="trp-leader-info">
+                  <strong class="trp-leader-name">{{ leader.firstName }} {{ leader.lastName }}</strong>
+                  <span class="trp-leader-mail">{{ leader.email }}</span>
+                  <span class="trp-leader-place" [class.assigned]="!!placeByLeader()[leader.id]">
+                    <i class="bi" [class.bi-check-circle-fill]="!!placeByLeader()[leader.id]" [class.bi-dash-circle]="!placeByLeader()[leader.id]"></i>
+                    {{ placeByLeader()[leader.id] || 'Not placed yet' }}
+                  </span>
+                </div>
+                <button
+                  type="button"
+                  class="trp-leader-remove"
+                  [attr.data-remove]="leader.firstName + ' ' + leader.lastName"
+                  [title]="'Remove ' + leader.firstName + ' ' + leader.lastName + ' from the troop'"
+                  (click)="openRemoveLeader(leader); $event.stopPropagation()"
+                >
+                  <i class="bi bi-x-lg"></i>
+                </button>
+              </article>
+            }
+          </div>
+        }
+      </section>
+
+      <!-- Structure tree -->
+      <section class="trp-block">
+        <div class="trp-block-head">
+          <div>
+            <h2 class="trp-block-title">
+              <span class="trp-block-ico"><i class="bi bi-diagram-3-fill"></i></span> Troop structure
+            </h2>
+            <p class="trp-block-sub">
+              The Troop Leader sits at the root. Assign every other place by dragging a Leader card onto its box,
+              and use the plus button to add places for simple Leaders.
+            </p>
+          </div>
+          <span class="trp-structure-state" [class.busy]="savingStructure()">
+            @if (savingStructure()) {
+              <span class="spinner-border spinner-border-sm" aria-hidden="true"></span> Saving...
+            } @else {
+              <i class="bi bi-check2-circle"></i> {{ t.assignedPlaces }}/{{ t.totalPlaces }} places filled
+            }
+          </span>
+        </div>
+
+        @if (selectedId()) {
+          <div class="trp-select-hint" role="status">
+            <i class="bi bi-hand-index-thumb-fill"></i>
+            <span>Selected: <strong>{{ selectedLeaderName() }}</strong> — tap a place in the tree to assign this leader.</span>
+            <button type="button" class="btn btn-sm btn-outline-scout-green fw-semibold" (click)="selectedId.set(null)">
+              Cancel
+            </button>
+          </div>
+        }
+
+        <div class="trp-tree-scroll">
+          <div class="trp-tree">
+            <!-- Root row: Troop Leader + Assistant Troop Leader -->
+            <div class="trp-tree-root-row">
+              <div class="trp-node trp-node-root" data-slot="root">
+                <span class="trp-node-role">
+                  <i class="bi bi-star-fill"></i> Troop Leader <em>Root</em>
+                </span>
+                <span class="trp-node-person">
+                  <img
+                    [src]="auth.photoUrl(t.troopLeader.photo)"
+                    [alt]="t.troopLeader.firstName + ' ' + t.troopLeader.lastName"
+                  />
+                  <span class="trp-node-name">{{ t.troopLeader.firstName }} {{ t.troopLeader.lastName }}</span>
+                </span>
+              </div>
+              <span class="trp-root-link" aria-hidden="true"></span>
+              <div
+                class="trp-node trp-node-slot"
+                [class.filled]="!!slotOf('Assistant_Troop_Leader')"
+                [class.drop-ready]="draggingId() !== null || selectedId() !== null"
+                [class.drop-over]="dragOverKey() === 'role:Assistant_Troop_Leader'"
+                data-slot="Assistant_Troop_Leader"
+                (dragover)="onSlotDragOver($event, 'role:Assistant_Troop_Leader')"
+                (dragleave)="onSlotDragLeave('role:Assistant_Troop_Leader')"
+                (drop)="onSlotDrop($event, { kind: 'role', key: 'Assistant_Troop_Leader' })"
+                (click)="onSlotClick({ kind: 'role', key: 'Assistant_Troop_Leader' })"
+              >
+                <span class="trp-node-role"><i class="bi bi-person-up"></i> Assistant Troop Leader</span>
+                @if (slotOf('Assistant_Troop_Leader'); as assistant) {
+                  <span class="trp-node-person">
+                    <img [src]="auth.photoUrl(assistant.photo)" [alt]="assistant.firstName + ' ' + assistant.lastName" />
+                    <span class="trp-node-name">{{ assistant.firstName }} {{ assistant.lastName }}</span>
+                  </span>
+                  <button
+                    type="button"
+                    class="trp-node-clear"
+                    data-clear="Assistant_Troop_Leader"
+                    title="Unassign this place"
+                    (click)="unassignSlot({ kind: 'role', key: 'Assistant_Troop_Leader' }); $event.stopPropagation()"
+                  >
+                    <i class="bi bi-x-lg"></i>
+                  </button>
+                } @else {
+                  <span class="trp-node-empty"><i class="bi bi-plus-circle-dotted"></i> Empty place</span>
+                }
+              </div>
+            </div>
+
+            <div class="trp-tree-trunk" aria-hidden="true"></div>
+
+            <!-- Branches under the horizontal bus -->
+            <div class="trp-tree-branches">
+              @for (slot of branchSlots; track slot.key) {
+                @let member = slotOf(slot.key);
+                <div class="trp-branch">
+                  <div
+                    class="trp-node trp-node-slot"
+                    [class.filled]="!!member"
+                    [class.drop-ready]="draggingId() !== null || selectedId() !== null"
+                    [class.drop-over]="dragOverKey() === 'role:' + slot.key"
+                    [attr.data-slot]="slot.key"
+                    (dragover)="onSlotDragOver($event, 'role:' + slot.key)"
+                    (dragleave)="onSlotDragLeave('role:' + slot.key)"
+                    (drop)="onSlotDrop($event, { kind: 'role', key: slot.key })"
+                    (click)="onSlotClick({ kind: 'role', key: slot.key })"
+                  >
+                    <span class="trp-node-role"><i [class]="'bi ' + slot.icon"></i> {{ slot.label }}</span>
+                    @if (member) {
+                      <span class="trp-node-person">
+                        <img [src]="auth.photoUrl(member.photo)" [alt]="member.firstName + ' ' + member.lastName" />
+                        <span class="trp-node-name">{{ member.firstName }} {{ member.lastName }}</span>
+                      </span>
+                      <button
+                        type="button"
+                        class="trp-node-clear"
+                        [attr.data-clear]="slot.key"
+                        title="Unassign this place"
+                        (click)="unassignSlot({ kind: 'role', key: slot.key }); $event.stopPropagation()"
+                      >
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    } @else {
+                      <span class="trp-node-empty"><i class="bi bi-plus-circle-dotted"></i> Empty place</span>
+                    }
+                  </div>
+                </div>
+              }
+
+              @for (member of t.structure.leaderSlots; track $index) {
+                <div class="trp-branch trp-branch-extra">
+                  <div
+                    class="trp-node trp-node-slot"
+                    [class.filled]="!!member"
+                    [class.drop-ready]="draggingId() !== null || selectedId() !== null"
+                    [class.drop-over]="dragOverKey() === 'simple:' + $index"
+                    [attr.data-slot]="'simple-' + $index"
+                    (dragover)="onSlotDragOver($event, 'simple:' + $index)"
+                    (dragleave)="onSlotDragLeave('simple:' + $index)"
+                    (drop)="onSlotDrop($event, { kind: 'simple', index: $index })"
+                    (click)="onSlotClick({ kind: 'simple', index: $index })"
+                  >
+                    <span class="trp-node-role"><i class="bi bi-person"></i> Leader <em>#{{ $index + 1 }}</em></span>
+                    @if (member) {
+                      <span class="trp-node-person">
+                        <img [src]="auth.photoUrl(member.photo)" [alt]="member.firstName + ' ' + member.lastName" />
+                        <span class="trp-node-name">{{ member.firstName }} {{ member.lastName }}</span>
+                      </span>
+                      <button
+                        type="button"
+                        class="trp-node-clear"
+                        [attr.data-clear]="'simple-' + $index"
+                        title="Unassign this place"
+                        (click)="unassignSlot({ kind: 'simple', index: $index }); $event.stopPropagation()"
+                      >
+                        <i class="bi bi-x-lg"></i>
+                      </button>
+                    } @else {
+                      <span class="trp-node-empty"><i class="bi bi-plus-circle-dotted"></i> Empty place</span>
+                      <button
+                        type="button"
+                        class="trp-place-remove"
+                        [attr.data-remove-place]="$index"
+                        title="Remove this place"
+                        (click)="removeSimplePlace($index); $event.stopPropagation()"
+                      >
+                        <i class="bi bi-trash3 me-1"></i>Remove place
+                      </button>
+                    }
+                  </div>
+                </div>
+              }
+
+              @if (t.structure.leaderSlots.length < maxSimplePlaces) {
+                <div class="trp-branch trp-branch-add">
+                  <button
+                    type="button"
+                    id="trp-add-place"
+                    class="trp-add-place"
+                    title="Add a place for a simple Leader"
+                    (click)="addSimplePlace()"
+                  >
+                    <i class="bi bi-plus-lg"></i>
+                    <span>Add Leader place</span>
+                  </button>
+                </div>
+              }
+            </div>
+          </div>
+        </div>
+        <p class="trp-tree-legend">
+          <i class="bi bi-info-circle me-1"></i>Each place can hold one Leader. Assigning a leader who already holds
+          a place moves them to the new place.
+        </p>
+      </section>
+    }
+  </div>
+</section>
+
+<!-- Add leader modal -->
+@if (addLeaderOpen()) {
+  <div class="trp-overlay" role="presentation" (click)="closeAddLeader()">
+    <div
+      class="trp-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trp-add-leader-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="trp-modal-ico"><i class="bi bi-person-plus-fill"></i></span>
+        <div>
+          <h2 id="trp-add-leader-title" class="modal-heading">Add a leader</h2>
+          <p class="modal-text mb-0">
+            Choose an active user with the Leader role to add to {{ troop()?.name }}. Each added leader gets a
+            card in the troop.
+          </p>
+        </div>
+        <button type="button" class="btn-close ms-auto" aria-label="Close" (click)="closeAddLeader()"></button>
+      </div>
+
+      @if (addLeaderNotice()) {
+        <div class="alert alert-success alert-flash" role="status">
+          <i class="bi bi-check-circle-fill"></i>
+          <span class="flex-grow-1">{{ addLeaderNotice() }}</span>
+        </div>
+      }
+      @if (addLeaderError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ addLeaderError() }}</span>
+        </div>
+      }
+
+      @if (availableLeaders().length === 0) {
+        <div class="trp-modal-empty">
+          <i class="bi bi-people"></i>
+          <span>
+            @if (options().leaders.length === 0) {
+              No active Leader account is available. Ask a group leader to give the Leader role to a member first.
+            } @else {
+              All Leader accounts are already part of this troop.
+            }
+          </span>
+        </div>
+      } @else {
+        <ul class="trp-pick-list">
+          @for (leader of availableLeaders(); track leader.id) {
+            <li class="trp-pick-row">
+              <img [src]="auth.photoUrl(leader.photo)" [alt]="leader.firstName + ' ' + leader.lastName" />
+              <div class="trp-pick-info">
+                <strong>{{ leader.firstName }} {{ leader.lastName }}</strong>
+                <span>{{ leader.email }}</span>
+              </div>
+              <button
+                type="button"
+                class="btn btn-sm btn-scout-green fw-semibold px-3"
+                [attr.data-pick]="leader.firstName + ' ' + leader.lastName"
+                [disabled]="addingLeaderId() !== null"
+                (click)="addLeader(leader)"
+              >
+                @if (addingLeaderId() === leader.id) {
+                  <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+                } @else {
+                  <i class="bi bi-plus-lg me-1"></i>
+                }
+                Add
+              </button>
+            </li>
+          }
+        </ul>
+      }
+
+      <div class="d-flex justify-content-end mt-3">
+        <button type="button" id="trp-picker-done" class="btn btn-outline-scout-green px-3 fw-semibold" (click)="closeAddLeader()">
+          Done
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Remove leader modal -->
+@if (removingLeader(); as leader) {
+  <div class="trp-overlay" role="presentation" (click)="closeRemoveLeader()">
+    <div
+      class="trp-modal trp-modal-sm"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="trp-remove-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="trp-modal-ico red"><i class="bi bi-person-dash"></i></span>
+        <div>
+          <h2 id="trp-remove-title" class="modal-heading">Remove leader</h2>
+          <p class="modal-text mb-0">
+            Remove <strong>{{ leader.firstName }} {{ leader.lastName }}</strong> from this troop. Their place in
+            the structure tree will be freed. Their account is kept.
+          </p>
+        </div>
+      </div>
+      @if (removeError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ removeError() }}</span>
+        </div>
+      }
+      <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+        <button
+          type="button"
+          class="btn btn-outline-scout-green px-3 fw-semibold"
+          [disabled]="removeBusy()"
+          (click)="closeRemoveLeader()"
+        >
+          Cancel
+        </button>
+        <button
+          type="button"
+          id="trp-confirm-remove-leader"
+          class="btn btn-scout-danger px-3"
+          [disabled]="removeBusy()"
+          (click)="confirmRemoveLeader()"
+        >
+          @if (removeBusy()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-person-dash me-1"></i>
+          }
+          Remove leader
+        </button>
+      </div>
+    </div>
+  </div>
+}
+
+<!-- Edit troop modal -->
+@if (editOpen() && editValue(); as value) {
+  <app-troop-form-modal
+    [troop]="value"
+    [leaderOptions]="options().troopLeaders"
+    [lockLeader]="!auth.canManageTroops()"
+    (saved)="onTroopSaved($event)"
+    (closed)="closeEdit()"
+  />
+}

@@ -1,0 +1,345 @@
+<section class="admin-section">
+  <div class="container">
+    <a routerLink="/equipment" class="back-link">
+      <i class="bi bi-arrow-left"></i> Back to equipment
+    </a>
+
+    @if (loading()) {
+      <div class="panel text-center py-5">
+        <span class="spinner-border text-scout-green" aria-hidden="true"></span>
+        <p class="mt-3 mb-0 text-scout-muted">Loading equipment...</p>
+      </div>
+    } @else if (!type()) {
+      <div class="alert alert-danger alert-flash" role="alert">
+        <i class="bi bi-exclamation-triangle-fill"></i>
+        <span class="flex-grow-1">{{ errorMessage() || 'Equipment not found.' }}</span>
+      </div>
+    } @else {
+      @let t = type()!;
+
+      <div class="admin-head">
+        <div>
+          <span class="admin-kicker"><i class="bi bi-box-seam"></i> Equipment</span>
+          <h1 class="admin-title">{{ t.name }}</h1>
+          <p class="admin-sub">
+            {{ counts().total }} item{{ counts().total === 1 ? '' : 's' }} for this equipment. Update the
+            name, photo and status of each item, assign the member using it, or add and delete items.
+          </p>
+        </div>
+        <button
+          type="button"
+          class="btn btn-scout-orange d-inline-flex align-items-center gap-2 px-3 py-2 fw-semibold"
+          (click)="openAdd()"
+        >
+          <i class="bi bi-plus-lg"></i> Add equipment
+        </button>
+      </div>
+
+      @if (successMessage()) {
+        <div class="alert alert-success alert-flash" role="status">
+          <i class="bi bi-check-circle-fill"></i>
+          <span class="flex-grow-1">{{ successMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+        </div>
+      }
+      @if (errorMessage()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ errorMessage() }}</span>
+          <button type="button" class="btn-close" aria-label="Close" (click)="errorMessage.set('')"></button>
+        </div>
+      }
+
+      <div class="eq-summary mb-3">
+        <span class="summary-chip chip-total"><i class="bi bi-box-seam me-1"></i>{{ counts().total }} total</span>
+        <span class="summary-chip chip-available">
+          <i class="bi bi-check-circle me-1"></i>{{ counts().available }} available
+        </span>
+        <span class="summary-chip chip-inuse">
+          <i class="bi bi-person-badge me-1"></i>{{ counts().inUse }} in use
+        </span>
+        <span class="summary-chip chip-maintenance">
+          <i class="bi bi-tools me-1"></i>{{ counts().maintenance }} in maintenance
+        </span>
+        <span class="summary-chip chip-broken">
+          <i class="bi bi-x-octagon me-1"></i>{{ counts().broken }} broken
+        </span>
+      </div>
+
+      <div class="panel">
+        <h2 class="panel-title"><i class="bi bi-list-ul me-2"></i>{{ t.name }} items</h2>
+        <div class="table-responsive">
+          <table class="table table-users eq-detail-table align-middle">
+            <thead>
+              <tr>
+                <th scope="col">ID</th>
+                <th scope="col">Equipment</th>
+                <th scope="col">Status</th>
+                <th scope="col">Used by</th>
+                <th scope="col" class="text-end">Actions</th>
+              </tr>
+            </thead>
+            <tbody>
+              @for (item of items(); track item.id) {
+                <tr>
+                  <td>
+                    <span class="item-id" [title]="item.id">{{ item.id }}</span>
+                  </td>
+                  <td>
+                    <div class="item-cell">
+                      <img [src]="auth.fileUrl(item.photo)" [alt]="item.name" class="item-thumb" />
+                      <span class="item-name">{{ item.name }}</span>
+                    </div>
+                  </td>
+                  <td>
+                    <span [class]="'eq-badge eq-' + item.status">
+                      <i class="bi bi-circle-fill"></i>{{ statusLabels[item.status] }}
+                    </span>
+                  </td>
+                  <td>
+                    @if (item.assignedTo; as assignee) {
+                      <div class="assignee-cell">
+                        <img
+                          [src]="auth.photoUrl(assignee.photo)"
+                          [alt]="assignee.firstName + ' ' + assignee.lastName"
+                          class="assignee-avatar"
+                        />
+                        <div>
+                          <span class="assignee-name">{{ assignee.firstName }} {{ assignee.lastName }}</span>
+                          <span class="assignee-email">{{ assignee.email }}</span>
+                        </div>
+                      </div>
+                    } @else {
+                      <span class="text-scout-muted">—</span>
+                    }
+                  </td>
+                  <td class="text-end">
+                    <div class="d-inline-flex gap-1 flex-wrap justify-content-end">
+                      <button
+                        type="button"
+                        class="btn-action btn-edit"
+                        [title]="'Edit ' + item.name"
+                        (click)="openEdit(item)"
+                      >
+                        <i class="bi bi-pencil-square"></i> Edit
+                      </button>
+                      <button
+                        type="button"
+                        class="btn-action btn-delete"
+                        [title]="'Delete ' + item.name"
+                        (click)="openDelete(item)"
+                      >
+                        <i class="bi bi-trash3"></i> Delete
+                      </button>
+                    </div>
+                  </td>
+                </tr>
+              } @empty {
+                <tr>
+                  <td colspan="5">
+                    <div class="empty-state">
+                      <i class="bi bi-box-seam"></i>
+                      <strong>No items yet</strong>
+                      <div class="small">Click "Add equipment" to add the first item.</div>
+                    </div>
+                  </td>
+                </tr>
+              }
+            </tbody>
+          </table>
+        </div>
+      </div>
+    }
+  </div>
+</section>
+
+@if (formOpen()) {
+  <div class="eq-overlay" role="presentation" (click)="closeForm()">
+    <div
+      class="eq-modal panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="eq-form-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="stat-ico"><i class="bi bi-box-seam"></i></span>
+        <div>
+          <h2 id="eq-form-title" class="modal-heading">
+            {{ editingItem() ? 'Edit equipment' : 'Add equipment' }}
+          </h2>
+          <p class="modal-text mb-0">
+            @if (editingItem()) {
+              Update the name, photo or status of this item.
+            } @else {
+              Add a new item to {{ type()?.name }}. The photo is optional.
+            }
+          </p>
+        </div>
+      </div>
+
+      @if (formError()) {
+        <div class="alert alert-danger alert-flash" role="alert">
+          <i class="bi bi-exclamation-triangle-fill"></i>
+          <span class="flex-grow-1">{{ formError() }}</span>
+        </div>
+      }
+
+      <form (submit)="onFormSubmit($event)" novalidate>
+        <div class="mb-3">
+          <label for="eq-name" class="form-label">Name <span class="text-scout-orange">*</span></label>
+          <input
+            id="eq-name"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="!!formErrors()['name']"
+            maxlength="80"
+            placeholder="e.g. Solo tent 1"
+            [value]="formName()"
+            (input)="onNameInput($event)"
+          />
+          @if (formErrors()['name']) {
+            <div class="invalid-feedback d-block">{{ formErrors()['name'] }}</div>
+          }
+        </div>
+
+        <div class="mb-3">
+          <label for="eq-status" class="form-label">Status <span class="text-scout-orange">*</span></label>
+          <select
+            id="eq-status"
+            class="form-select"
+            [class.is-invalid]="!!formErrors()['status']"
+            (change)="onStatusChange($event)"
+          >
+            @for (option of statusOptions; track option.value) {
+              <option [value]="option.value" [selected]="option.value === formStatus()">{{ option.label }}</option>
+            }
+          </select>
+          @if (formErrors()['status']) {
+            <div class="invalid-feedback d-block">{{ formErrors()['status'] }}</div>
+          }
+        </div>
+
+        @if (formStatus() === 'in_use') {
+          <div class="mb-3">
+            <label for="eq-user" class="form-label">Used by <span class="text-scout-orange">*</span></label>
+            <select
+              id="eq-user"
+              class="form-select"
+              [class.is-invalid]="!!formErrors()['assignedTo']"
+              (change)="onUserChange($event)"
+            >
+              <option value="" [selected]="!formAssignedTo()">Select the member using this equipment</option>
+              @for (user of users(); track user.id) {
+                <option [value]="user.id" [selected]="user.id === formAssignedTo()">
+                  {{ user.firstName }} {{ user.lastName }} — {{ user.email }}
+                </option>
+              }
+            </select>
+            @if (users().length === 0) {
+              <div class="form-hint mt-1">No active member is available to assign this equipment.</div>
+            }
+            @if (formErrors()['assignedTo']) {
+              <div class="invalid-feedback d-block">{{ formErrors()['assignedTo'] }}</div>
+            }
+          </div>
+        }
+
+        <div class="mb-2">
+          <span class="form-label d-block">Photo</span>
+          <div class="eq-photo-row file-drop-zone" appFileDrop [appFileDropInput]="eqPhotoInput">
+            <img [src]="formPhoto()" alt="Equipment photo" class="eq-photo-preview" />
+            <div class="eq-photo-actions">
+              <div class="d-flex flex-wrap align-items-center gap-2">
+                <label for="eq-photo-input" class="btn btn-outline-scout-green btn-sm px-3 fw-semibold mb-0">
+                  <i class="bi bi-camera me-1"></i>Change photo
+                </label>
+                <input
+                  #eqPhotoInput
+                  id="eq-photo-input"
+                  type="file"
+                  accept="image/*"
+                  class="visually-hidden"
+                  (change)="onPhotoSelected($event)"
+                />
+                @if (canRemovePhoto()) {
+                  <button type="button" class="btn btn-link btn-sm text-scout-orange fw-semibold p-0" (click)="removePhoto()">
+                    Use default photo
+                  </button>
+                }
+              </div>
+              @if (photoName()) {
+                <div class="photo-file small text-scout-muted mt-2">
+                  <i class="bi bi-image me-1"></i>{{ photoName() }}
+                </div>
+              }
+              @if (photoError()) {
+                <div class="invalid-feedback d-block mt-2">{{ photoError() }}</div>
+              }
+              <div class="form-hint mt-2">Drag &amp; drop an image here or click Change photo &middot; JPG, PNG, WEBP or GIF &middot; maximum 10 MB</div>
+            </div>
+          </div>
+        </div>
+
+        <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+          <button
+            type="button"
+            class="btn btn-outline-scout-green px-3 fw-semibold"
+            [disabled]="saving()"
+            (click)="closeForm()"
+          >
+            Cancel
+          </button>
+          <button type="submit" class="btn btn-scout-orange px-3 fw-semibold" [disabled]="saving()">
+            @if (saving()) {
+              <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+            } @else {
+              <i class="bi bi-check2-circle me-1"></i>
+            }
+            {{ editingItem() ? 'Save changes' : 'Add equipment' }}
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+@if (deletingItem(); as target) {
+  <div class="eq-overlay" role="presentation" (click)="closeDelete()">
+    <div
+      class="eq-modal eq-modal-sm panel"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="eq-delete-title"
+      (click)="$event.stopPropagation()"
+    >
+      <div class="d-flex align-items-start gap-3 mb-3">
+        <span class="stat-ico red"><i class="bi bi-trash3"></i></span>
+        <div>
+          <h2 id="eq-delete-title" class="modal-heading">Delete equipment</h2>
+          <p class="modal-text mb-0">
+            You are about to delete <strong>{{ target.name }}</strong>. This action cannot be undone.
+          </p>
+        </div>
+      </div>
+      <div class="d-flex justify-content-end flex-wrap gap-2 mt-3">
+        <button
+          type="button"
+          class="btn btn-outline-scout-green px-3 fw-semibold"
+          [disabled]="deleting()"
+          (click)="closeDelete()"
+        >
+          Cancel
+        </button>
+        <button type="button" class="btn btn-scout-danger px-3" [disabled]="deleting()" (click)="confirmDelete()">
+          @if (deleting()) {
+            <span class="spinner-border spinner-border-sm me-1" aria-hidden="true"></span>
+          } @else {
+            <i class="bi bi-trash3 me-1"></i>
+          }
+          Delete equipment
+        </button>
+      </div>
+    </div>
+  </div>
+}

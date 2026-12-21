@@ -1,0 +1,426 @@
+<section class="rep-page">
+  <div class="container">
+    <div class="rep-toolbar no-print">
+      <a routerLink="/finance" class="rep-back">
+        <i class="bi bi-arrow-left me-1"></i> Back to finance
+      </a>
+      @if (report(); as r) {
+        <div class="rep-toolbar-actions">
+          <button type="button" class="btn btn-sm btn-rep-outline" (click)="openEdit()">
+            <i class="bi bi-calendar2-range me-1"></i> Edit period
+          </button>
+          <button type="button" class="btn btn-sm btn-rep-danger" (click)="openDelete()">
+            <i class="bi bi-trash3 me-1"></i> Delete
+          </button>
+          <button type="button" class="btn btn-sm btn-scout-orange fw-semibold" (click)="exportPdf()">
+            <i class="bi bi-file-earmark-pdf me-1"></i> Export PDF
+          </button>
+        </div>
+      }
+    </div>
+
+    @if (successMessage()) {
+      <div class="alert alert-success alert-flash no-print" role="alert">
+        <i class="bi bi-check-circle-fill"></i>
+        <span class="flex-grow-1">{{ successMessage() }}</span>
+        <button type="button" class="btn-close" aria-label="Close" (click)="successMessage.set('')"></button>
+      </div>
+    }
+
+    @if (loadError()) {
+      <div class="alert alert-danger no-print" role="alert">
+        <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ loadError() }}
+      </div>
+    }
+
+    @if (loading()) {
+      <div class="rep-loading no-print">
+        <span class="spinner-border spinner-border-sm me-2" role="status" aria-hidden="true"></span>
+        Loading report…
+      </div>
+    } @else if (report(); as r) {
+      <article class="report-sheet" [attr.aria-label]="'Financial report ' + r.name">
+        <!-- Letterhead -->
+        <header class="rep-head">
+          <div class="rep-brand">
+            <img src="images/scout-logo.jpg" alt="Djerba Ajim scout logo" class="rep-logo" />
+            <div>
+              <strong class="rep-assoc">Djerba Ajim</strong>
+              <span class="rep-assoc-sub">Tunisian Scout Association · Treasury</span>
+            </div>
+          </div>
+          <div class="rep-head-tag">
+            <span class="rep-head-tag-lbl">Financial report</span>
+            <span class="rep-head-tag-period">
+              {{ formatDate(r.periodStart) }} → {{ formatDate(r.periodEnd) }}
+            </span>
+          </div>
+        </header>
+
+        <!-- Title + illustration -->
+        <div class="rep-title-row">
+          <div class="rep-title-text">
+            <h1 class="rep-title">{{ r.name }}</h1>
+            <p class="rep-meta">
+              <span>
+                <i class="bi bi-calendar-range me-1"></i>Period:
+                <strong>{{ formatDate(r.periodStart) }}</strong> to <strong>{{ formatDate(r.periodEnd) }}</strong>
+              </span>
+              <span><i class="bi bi-clock me-1"></i>Generated on {{ generatedLabel() }}</span>
+              <span><i class="bi bi-person me-1"></i>Prepared by {{ authorName() }}</span>
+            </p>
+          </div>
+          <svg class="rep-art" viewBox="0 0 250 96" role="img" aria-label="Treasury illustration">
+            <circle cx="196" cy="52" r="42" fill="#eef1e2" />
+            <circle cx="60" cy="52" r="40" fill="#fdeee4" />
+            <!-- trend arrow -->
+            <path
+              d="M18 72 L40 54 L54 62 L74 38"
+              fill="none"
+              stroke="#4d5d1d"
+              stroke-width="4"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+            />
+            <polygon points="78,32 62,33 72,47" fill="#4d5d1d" />
+            <circle cx="18" cy="72" r="4" fill="#4d5d1d" />
+            <!-- banknotes -->
+            <g transform="rotate(-7 128 50)">
+              <rect x="88" y="34" width="86" height="44" rx="6" fill="#f6dcc8" stroke="#f26a21" stroke-width="2" />
+              <rect x="82" y="28" width="86" height="44" rx="6" fill="#e3ebd0" stroke="#4d5d1d" stroke-width="2" />
+              <rect
+                x="88"
+                y="34"
+                width="74"
+                height="32"
+                rx="4"
+                fill="none"
+                stroke="#6f8429"
+                stroke-width="1.2"
+                stroke-dasharray="4 3"
+              />
+              <circle cx="125" cy="50" r="11" fill="#f4c95d" stroke="#b08a00" stroke-width="1.6" />
+              <text x="125" y="54.5" text-anchor="middle" class="art-coin-txt">T</text>
+              <circle cx="95" cy="41" r="2.4" fill="#6f8429" />
+              <circle cx="155" cy="59" r="2.4" fill="#6f8429" />
+            </g>
+            <!-- coins stack -->
+            <ellipse cx="206" cy="74" rx="18" ry="6.5" fill="#f4c95d" stroke="#b08a00" stroke-width="1.5" />
+            <ellipse cx="206" cy="65" rx="18" ry="6.5" fill="#f8d577" stroke="#b08a00" stroke-width="1.5" />
+            <ellipse cx="206" cy="56" rx="18" ry="6.5" fill="#f4c95d" stroke="#b08a00" stroke-width="1.5" />
+            <ellipse cx="206" cy="56" rx="9" ry="3" fill="none" stroke="#b08a00" stroke-width="1" />
+            <!-- sparkles -->
+            <path d="M160 14 l2.6 5.4 5.4 2.6 -5.4 2.6 -2.6 5.4 -2.6 -5.4 -5.4 -2.6 5.4 -2.6 z" fill="#f26a21" />
+            <path d="M38 24 l2 4 4 2 -4 2 -2 4 -2 -4 -4 -2 4 -2 z" fill="#6f8429" />
+          </svg>
+        </div>
+
+        <!-- KPI boxes -->
+        <div class="rep-kpis">
+          <div class="rep-kpi income">
+            <span class="kpi-lbl"><i class="bi bi-arrow-down-circle me-1"></i>Total income</span>
+            <strong>{{ r.snapshot.totals.income | number: '1.0-3' }} <small>TND</small></strong>
+            <span class="kpi-sub">{{ r.snapshot.totals.incomeCount }} income{{ r.snapshot.totals.incomeCount === 1 ? '' : 's' }} recorded</span>
+          </div>
+          <div class="rep-kpi expense">
+            <span class="kpi-lbl"><i class="bi bi-arrow-up-circle me-1"></i>Total expenses</span>
+            <strong>{{ r.snapshot.totals.expenses | number: '1.0-3' }} <small>TND</small></strong>
+            <span class="kpi-sub">{{ r.snapshot.totals.expenseCount }} expense{{ r.snapshot.totals.expenseCount === 1 ? '' : 's' }} recorded</span>
+          </div>
+          <div class="rep-kpi balance">
+            <span class="kpi-lbl"><i class="bi bi-wallet2 me-1"></i>Net balance</span>
+            <strong>{{ r.snapshot.totals.balance | number: '1.0-3' }} <small>TND</small></strong>
+            <span class="kpi-sub">Income minus expenses</span>
+          </div>
+          <div class="rep-kpi neutral">
+            <span class="kpi-lbl"><i class="bi bi-list-check me-1"></i>Transactions</span>
+            <strong>{{ r.snapshot.totals.transactionCount }}</strong>
+            <span class="kpi-sub">{{ r.snapshot.monthly.length }} month{{ r.snapshot.monthly.length === 1 ? '' : 's' }} covered</span>
+          </div>
+        </div>
+
+        <!-- Cash flow chart -->
+        <section class="rep-section">
+          <h2 class="rep-h2"><span class="rep-h2-ico"><i class="bi bi-bar-chart-line"></i></span> Cash flow by month</h2>
+          <app-fin-bar-chart [data]="barData()" />
+        </section>
+
+        <!-- Donut + breakdown -->
+        <div class="rep-two-col">
+          <section class="rep-section">
+            <h2 class="rep-h2"><span class="rep-h2-ico orange"><i class="bi bi-pie-chart"></i></span> Income by source</h2>
+            @if (donutData().length > 0) {
+              <app-fin-donut-chart
+                [data]="donutData()"
+                [centerValue]="compact(r.snapshot.totals.income) + ' TND'"
+                centerLabel="Total income"
+              />
+            } @else {
+              <p class="rep-none">No income was recorded during this period.</p>
+            }
+          </section>
+          <section class="rep-section">
+            <h2 class="rep-h2"><span class="rep-h2-ico"><i class="bi bi-list-ol"></i></span> Breakdown by source</h2>
+            @if (sourceRows().length > 0) {
+              <ul class="rep-source-list">
+                @for (row of sourceRows(); track row.source) {
+                  <li>
+                    <div class="src-line">
+                      <span class="src-name">{{ row.source }}</span>
+                      <strong>{{ row.amountText }} TND</strong>
+                    </div>
+                    <div class="src-bar"><span [style.width.%]="row.barWidth"></span></div>
+                    <span class="src-sub">
+                      {{ row.count }} entr{{ row.count === 1 ? 'y' : 'ies' }} · {{ row.percent }}% of total income
+                    </span>
+                  </li>
+                }
+              </ul>
+            } @else {
+              <p class="rep-none">No income to break down for this period.</p>
+            }
+          </section>
+        </div>
+
+        <!-- Income table -->
+        <section class="rep-section">
+          <h2 class="rep-h2"><span class="rep-h2-ico"><i class="bi bi-arrow-down-circle"></i></span> Income statement</h2>
+          @if (r.snapshot.income.length > 0) {
+            <table class="rep-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Source</th>
+                  <th class="text-end">Amount (TND)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of r.snapshot.income; track row.id) {
+                  <tr>
+                    <td class="nowrap">{{ formatDate(row.date) }}</td>
+                    <td>{{ row.source }}</td>
+                    <td class="text-end num">{{ row.amount | number: '1.0-3' }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="2">Total income</td>
+                  <td class="text-end num">{{ r.snapshot.totals.income | number: '1.0-3' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          } @else {
+            <p class="rep-none">No income was recorded during this period.</p>
+          }
+        </section>
+
+        <!-- Expenses table -->
+        <section class="rep-section">
+          <h2 class="rep-h2"><span class="rep-h2-ico orange"><i class="bi bi-arrow-up-circle"></i></span> Expenses statement</h2>
+          @if (r.snapshot.expenses.length > 0) {
+            <table class="rep-table">
+              <thead>
+                <tr>
+                  <th>Date</th>
+                  <th>Description</th>
+                  <th>Receipt</th>
+                  <th class="text-end">Amount (TND)</th>
+                </tr>
+              </thead>
+              <tbody>
+                @for (row of r.snapshot.expenses; track row.id) {
+                  <tr>
+                    <td class="nowrap">{{ formatDate(row.date) }}</td>
+                    <td>{{ row.description }}</td>
+                    <td class="nowrap">
+                      @if (row.hasReceipt) {
+                        <span class="rep-receipt"><i class="bi bi-paperclip me-1"></i>Attached</span>
+                      } @else {
+                        <span class="rep-dash">—</span>
+                      }
+                    </td>
+                    <td class="text-end num">{{ row.amount | number: '1.0-3' }}</td>
+                  </tr>
+                }
+              </tbody>
+              <tfoot>
+                <tr>
+                  <td colspan="3">Total expenses</td>
+                  <td class="text-end num">{{ r.snapshot.totals.expenses | number: '1.0-3' }}</td>
+                </tr>
+              </tfoot>
+            </table>
+          } @else {
+            <p class="rep-none">No expense was recorded during this period.</p>
+          }
+        </section>
+
+        <!-- Summary + signatures + seal -->
+        <section class="rep-section rep-summary">
+          <div class="rep-summary-box">
+            <h2 class="rep-h2 mb-2"><span class="rep-h2-ico"><i class="bi bi-calculator"></i></span> Period summary</h2>
+            <p>
+              For the period from <strong>{{ formatDate(r.periodStart) }}</strong> to
+              <strong>{{ formatDate(r.periodEnd) }}</strong>, the association recorded
+              <strong>{{ r.snapshot.totals.incomeCount }}</strong> income{{ r.snapshot.totals.incomeCount === 1 ? '' : 's' }} totalling
+              <strong class="txt-in">{{ r.snapshot.totals.income | number: '1.0-3' }} TND</strong> and
+              <strong>{{ r.snapshot.totals.expenseCount }}</strong> expense{{ r.snapshot.totals.expenseCount === 1 ? '' : 's' }} totalling
+              <strong class="txt-out">{{ r.snapshot.totals.expenses | number: '1.0-3' }} TND</strong>. The net balance for
+              the period is <strong>{{ r.snapshot.totals.balance | number: '1.0-3' }} TND</strong>.
+            </p>
+          </div>
+          <div class="rep-sign-row">
+            <div class="rep-sign">
+              <span class="sign-lbl">Treasurer</span>
+              <span class="sign-line"></span>
+            </div>
+            <div class="rep-seal" aria-hidden="true">
+              <svg viewBox="0 0 110 110" class="rep-seal-svg">
+                <circle cx="55" cy="55" r="50" fill="none" stroke="#c9352c" stroke-width="3" />
+                <circle cx="55" cy="55" r="41" fill="none" stroke="#c9352c" stroke-width="1.2" stroke-dasharray="3 3" />
+                <text x="55" y="43" text-anchor="middle" class="seal-top">DJERBA AJIM</text>
+                <text x="55" y="60" text-anchor="middle" class="seal-mid">TREASURY</text>
+                <text x="55" y="75" text-anchor="middle" class="seal-bot">VERIFIED</text>
+                <path d="M50 88 l4 4 9 -9" fill="none" stroke="#c9352c" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" />
+              </svg>
+            </div>
+            <div class="rep-sign">
+              <span class="sign-lbl">Scout Group Leader</span>
+              <span class="sign-line"></span>
+            </div>
+          </div>
+        </section>
+
+        <footer class="rep-foot">
+          <span>Generated by the Scout platform · Djerba Ajim - Tunisian Scout Association</span>
+          <span>{{ r.name }} · {{ formatDate(r.periodStart) }} → {{ formatDate(r.periodEnd) }}</span>
+        </footer>
+      </article>
+    }
+  </div>
+</section>
+
+<!-- Edit period modal -->
+@if (editOpen()) {
+  <div class="rep-overlay no-print" role="presentation" (click)="closeEdit()">
+    <div class="rep-modal" role="dialog" aria-modal="true" aria-labelledby="rep-edit-title" (click)="$event.stopPropagation()">
+      <div class="rep-modal-head">
+        <div>
+          <h2 id="rep-edit-title" class="rep-modal-title">Edit report period</h2>
+          <p class="rep-modal-sub">Choose a new period: the report content will be recalculated and saved.</p>
+        </div>
+        <button type="button" class="rep-modal-close" (click)="closeEdit()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <form class="rep-modal-body" (submit)="$event.preventDefault(); saveEdit()" novalidate>
+        <div class="mb-3">
+          <label class="form-label fw-semibold" for="rep-edit-name">Report name <span class="opt">(optional)</span></label>
+          <input
+            id="rep-edit-name"
+            type="text"
+            class="form-control"
+            [class.is-invalid]="editErrors()['name']"
+            maxlength="120"
+            [value]="editName()"
+            (input)="editName.set($any($event.target).value); clearEditError('name')"
+          />
+          @if (editErrors()['name']) {
+            <div class="invalid-feedback d-block">{{ editErrors()['name'] }}</div>
+          }
+        </div>
+        <div class="rep-presets">
+          <span class="rep-presets-lbl">Quick periods</span>
+          <div class="rep-presets-row">
+            <button type="button" class="preset-btn" (click)="applyPreset('thisMonth')">This month</button>
+            <button type="button" class="preset-btn" (click)="applyPreset('lastMonth')">Last month</button>
+            <button type="button" class="preset-btn" (click)="applyPreset('thisYear')">This year</button>
+            <button type="button" class="preset-btn" (click)="applyPreset('last30')">Last 30 days</button>
+          </div>
+        </div>
+        <div class="row g-3 mb-3">
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="rep-edit-start">Period start <span class="req">*</span></label>
+            <input
+              id="rep-edit-start"
+              type="date"
+              class="form-control"
+              [class.is-invalid]="editErrors()['periodStart']"
+              [value]="editStart()"
+              (input)="editStart.set($any($event.target).value); clearEditError('periodStart')"
+            />
+            @if (editErrors()['periodStart']) {
+              <div class="invalid-feedback d-block">{{ editErrors()['periodStart'] }}</div>
+            }
+          </div>
+          <div class="col-sm-6">
+            <label class="form-label fw-semibold" for="rep-edit-end">Period end <span class="req">*</span></label>
+            <input
+              id="rep-edit-end"
+              type="date"
+              class="form-control"
+              [class.is-invalid]="editErrors()['periodEnd']"
+              [value]="editEnd()"
+              (input)="editEnd.set($any($event.target).value); clearEditError('periodEnd')"
+            />
+            @if (editErrors()['periodEnd']) {
+              <div class="invalid-feedback d-block">{{ editErrors()['periodEnd'] }}</div>
+            }
+          </div>
+        </div>
+        @if (editError()) {
+          <div class="alert alert-danger py-2 mb-3" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ editError() }}
+          </div>
+        }
+        <div class="rep-modal-foot">
+          <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="editSaving()" (click)="closeEdit()">Cancel</button>
+          <button type="submit" class="btn btn-scout-orange fw-semibold px-4" [disabled]="editSaving()">
+            @if (editSaving()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            Save changes
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
+}
+
+<!-- Delete modal -->
+@if (deleteOpen()) {
+  <div class="rep-overlay no-print" role="presentation" (click)="closeDelete()">
+    <div class="rep-modal rep-modal-sm" role="alertdialog" aria-modal="true" aria-labelledby="rep-delete-title" (click)="$event.stopPropagation()">
+      <div class="rep-modal-head">
+        <div>
+          <h2 id="rep-delete-title" class="rep-modal-title">Delete report?</h2>
+          <p class="rep-modal-sub">This action cannot be undone.</p>
+        </div>
+        <button type="button" class="rep-modal-close" (click)="closeDelete()" aria-label="Close">
+          <i class="bi bi-x-lg"></i>
+        </button>
+      </div>
+      <div class="rep-modal-body">
+        <p class="rep-confirm-text">
+          The report <strong>{{ report()?.name }}</strong> will be permanently deleted. The transactions
+          themselves are not affected.
+        </p>
+        @if (deleteError()) {
+          <div class="alert alert-danger py-2 mt-3 mb-0" role="alert">
+            <i class="bi bi-exclamation-triangle-fill me-2"></i>{{ deleteError() }}
+          </div>
+        }
+        <div class="rep-modal-foot">
+          <button type="button" class="btn btn-light fw-semibold px-4" [disabled]="deleteSaving()" (click)="closeDelete()">Cancel</button>
+          <button type="button" class="btn btn-danger fw-semibold px-4" [disabled]="deleteSaving()" (click)="confirmDelete()">
+            @if (deleteSaving()) {
+              <span class="spinner-border spinner-border-sm me-2" aria-hidden="true"></span>
+            }
+            Delete
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+}
